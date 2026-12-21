@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v1.0.1%20(Build%2077)-ff6a00?style=for-the-badge" alt="Release v1.0.1">
+    <img src="https://img.shields.io/badge/Release-v1.0.2%20(Build%2078)-ff6a00?style=for-the-badge" alt="Release v1.0.2">
   </a>
   <a href="https://tony-wang1992.github.io/HassleKamIOS/">
     <img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-f4cf8d?style=for-the-badge&logoColor=090909" alt="在线网页预览">
@@ -26,7 +26,7 @@
 <p align="center">
   <a href="https://tony-wang1992.github.io/HassleKamIOS/"><strong>🌐 在线交互预览网页 →</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa"><strong>📲 直接下载 IPA（20.71 MB）→</strong></a>
+  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.2/HassleKamIOS-1.0.2.ipa"><strong>📲 直接下载 IPA（20.83 MB）→</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://github.com/Bai-2008/Hassle-Kam-CN"><strong>🤖 安卓原版（Bai-2008/Hassle-Kam-CN）→</strong></a>
 </p>
@@ -40,6 +40,7 @@
 ## 🚀 核心特性一览
 
 - **双机身 · 双气质**：一键切换极简 **XPAN（65:24 宽幅电影画幅，带胶片负片快门闪动）** 与沉稳 **X2D II（4:3 / 16:9 双画幅、苔绿 / 曜石黑机身、镜头切换模糊转场）**。
+- **横屏拍摄与三栏式专业界面**：支持跟随手机自动旋转左右横屏与工具栏一键横竖屏切换（即使系统开启竖排方向锁定也可一键进入横屏）；横屏切换为左侧工具条 + 居中大取景器（悬浮滑杆）+ 右侧拇指快门区，并适配全 9 模式方向感知裁切、点击对焦、60 Hz 水平仪及启动页 / 图库 / 预览页横屏布局。
 - **LUNA.4I AI HDR 影像引擎**：常驻多层次高光保护、暗部提亮与阴影降噪，强光灯泡、白底文字与深邃暗部层次兼得。
 - **LUNA.FR 实时构图助手（Apple Vision）**：实时识别人脸、人物与视觉显著主体，给出机位微调提示与色彩推荐（人像优先推荐 `vivo 蔡司`）。
 - **60 FPS 光学光圈星芒**：`f/1.48` – `f/4.0` 四档模拟，实时渲染 6 / 8 / 12 道光学星芒与微光晕染。
@@ -90,21 +91,21 @@
 ## 📲 下载与安装 IPA
 
 <p align="center">
-  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa">
-    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-HassleKamIOS--1.0.1.ipa-2ea44f?style=for-the-badge" alt="下载 IPA">
+  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.2/HassleKamIOS-1.0.2.ipa">
+    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-HassleKamIOS--1.0.2.ipa-2ea44f?style=for-the-badge" alt="下载 IPA">
   </a>
 </p>
 
 | 项目 | 信息 |
 | :--- | :--- |
-| **版本号** | `v1.0.1 (Build 77)` · Tag [`v1.0.1`](https://github.com/tony-wang1992/HassleKamIOS/releases/tag/v1.0.1) |
-| **安装包** | `HassleKamIOS-1.0.1.ipa`（`20.71 MB` / `21,715,493` bytes） |
+| **版本号** | `v1.0.2 (Build 78)` · Tag [`v1.0.2`](https://github.com/tony-wang1992/HassleKamIOS/releases/tag/v1.0.2) |
+| **安装包** | `HassleKamIOS-1.0.2.ipa`（`20.83 MB` / `21,841,161` bytes） |
 | **Bundle ID** | 主程序 `com.hasslekam.ios` · 小部件 `com.hasslekam.ios.widgets` |
 | **系统要求** | iOS 16.0+（ARM64 iPhone 真机） |
-| **SHA-256** | `2b3399656e07a9786f5273f3993efb3075a2ab225bc83941fd8606ed4e437745` |
+| **SHA-256** | `4c77aceb75defd3c3c33c13c183b1dae9297d1e73a12bddf9f6112e35cb0da20` |
 | **校验文件** | [`SHA256SUMS.txt`](SHA256SUMS.txt) |
 
-- **下载线路**：[GitHub 原链](https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa) · [镜像加速（gh-proxy.com）](https://gh-proxy.com/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa) · [备用镜像（gh-proxy.org）](https://gh-proxy.org/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa)
+- **下载线路**：[GitHub 原链](https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.2/HassleKamIOS-1.0.2.ipa) · [镜像加速（gh-proxy.com）](https://gh-proxy.com/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.2/HassleKamIOS-1.0.2.ipa) · [备用镜像（gh-proxy.org）](https://gh-proxy.org/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.2/HassleKamIOS-1.0.2.ipa)
 
 ### 安装方式
 
@@ -153,7 +154,7 @@ open HassleKamIOS.xcodeproj
 
 ### 云端自动编译（Windows / 无 Mac）
 
-Fork 本仓库后推送 Swift 或资源改动至 `main` 分支，GitHub Actions（`macos-15`）会自动编译并在 **Actions → Artifacts** 输出 `HassleKamIOS-1.0.1.ipa`。更多说明见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+Fork 本仓库后推送 Swift 或资源改动至 `main` 分支，GitHub Actions（`macos-15`）会自动编译并在 **Actions → Artifacts** 输出 `HassleKamIOS-1.0.2.ipa`。更多说明见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
