@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hassle Kam. 8.0 Noel CN · iOS 原生哈苏风格相机</title>
+  <meta name="description" content="将 Hassle Kam. 8.0 Noel CN 完整重构为纯原生 iOS SwiftUI + Metal + Vision + WidgetKit 相机应用：XPAN 65:24、X2D II 双画幅、19 款胶片色彩、11 款官方图标、10 款相框与 6 款桌面小部件。">
+  <link rel="icon" href="assets/icons/default.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Sticky Nav -->
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <img src="assets/icons/default.png" alt="Hassle Kam CN">
+        <span>Hassle Kam.</span>
+        <span class="brand-tag">8.0 Noel iOS</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#highlights">8.0 亮点</a>
+        <a href="#preview">交互预览</a>
+        <a href="#modes">拍摄模式</a>
+        <a href="#frames">10 款相框</a>
+        <a href="#icons">11 款图标</a>
+        <a href="#widgets">6 款小部件</a>
+        <a href="#download">下载 IPA</a>
+      </nav>
+      <a class="nav-cta" href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa">下载 IPA</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge-row">
+            <span class="badge gold">✦ v8.0 Noel CN · Build 76</span>
+            <span class="badge orange">iOS 16.0+ · ARM64 原生</span>
+            <span class="badge">MIT 开源 · 零第三方依赖</span>
+          </div>
+          <h1>把一台哈苏风格的<br><span class="accent">专业相机</span>，装进 iPhone。</h1>
+          <p class="hero-desc">
+            完整复刻 <strong>Hassle Kam. 8.0 Noel CN</strong> 的原生 SwiftUI + AVFoundation + Metal + Core Image + Vision + WidgetKit 双目标 iOS 工程。支持 XPAN 65:24 宽幅、X2D II 双画幅、LUNA.4I AI HDR、LUNA.FR 构图助手、19 款胶片色彩、3D LUT、11 款官方图标与 6 款桌面小部件。
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa">立即下载 IPA（20.55 MB）</a>
+            <a class="btn btn-secondary" href="https://github.com/tony-wang1992/HassleKamIOS">GitHub 源码</a>
+            <a class="btn btn-secondary" href="#download">安装教程</a>
+          </div>
+          <div class="sha-bar">
+            <span>SHA-256</span>
+            <code>0b8c9036bdf08d530a1e35fb52f6548b7646615adc457321440b296738e67b9f</code>
+            <button class="copy-mini" data-copy-sha>复制</button>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><strong>11</strong><span>官方应用图标</span></div>
+            <div class="stat"><strong>9</strong><span>专业拍摄模式</span></div>
+            <div class="stat"><strong>19</strong><span>内置胶片色彩</span></div>
+            <div class="stat"><strong>6</strong><span>WidgetKit 小部件</span></div>
+          </div>
+        </div>
+
+        <div class="hero-phone-wrap">
+          <div class="iphone-frame">
+            <div class="iphone-screen">
+              <div class="dynamic-island"></div>
+              <div class="hero-vf-top">
+                <span class="pill">XPAN <span style="color:#ff6a00">65:24</span></span>
+                <span class="pill gold">AI HDR</span>
+                <span class="pill">f/4.0</span>
+                <span>1/125 ISO 100</span>
+              </div>
+              <div class="hero-vf-photo">
+                <img src="assets/samples/xpan-65-24.jpg" alt="XPAN 65:24 宽幅样张">
+              </div>
+              <div class="hero-vf-secondary">
+                <img src="assets/samples/x2d-4-3.jpg" alt="X2D II 4:3 样张">
+              </div>
+              <div class="hero-shutter-bar">
+                <div class="mini-thumb"><img src="assets/samples/x2d-4-3.jpg" alt="缩略图"></div>
+                <div class="mini-shutter"><i></i></div>
+                <div class="mini-h">H<small>8.0 CN</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section id="highlights">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Noel 8.0 · What's New</span>
+          <h2>不是套壳滤镜，而是一整套摄影仪式。</h2>
+          <p>针对 iPhone 相机硬件与 Apple Metal 管线从零重写，保持流畅 60 FPS 实时取景与高度克制的专业机身界面。</p>
+        </div>
+        <div class="highlights-grid">
+          <div class="card">
+            <span class="card-tag">DUAL BODY</span>
+            <h3>双机身 · 双气质</h3>
+            <p>一键切换极简 <strong>XPAN 65:24</strong>（带负片快门闪动）与沉稳 <strong>X2D II</strong>（苔绿 / 曜石黑配色、4:3 与 16:9 双画幅、长按快门触发金属光影开机动画）。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">LUNA.4I AI HDR</span>
+            <h3>高光不糊，暗部干净</h3>
+            <p>常驻 Core Image 多重高光抑制、暗部细节提亮与 AI 风格降噪，强光灯泡、白底文字与深邃暗部层次同时保留。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">LUNA.FR · VISION</span>
+            <h3>实时构图与色彩推荐</h3>
+            <p>基于 Apple Vision 检测人脸、人物与视觉显著主体，给出实时机位提示与色彩建议；人像场景优先推荐 <strong>vivo 蔡司</strong>。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">APERTURE · 60 FPS</span>
+            <h3>光学光圈星芒模拟</h3>
+            <p><code>f/1.48 – f/4.0</code> 四档模拟，实时渲染 6 / 8 / 12 道方向性光学星芒与微光晕染，从取景到成片 1:1 跟随。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">3D LUT · METAL</span>
+            <h3>19 款风格 + 批量导入 .cube</h3>
+            <p>完整内置哈苏电影、Portra 400、Ektar 100、Velvia 50、Tri-X 400、CineStill 800T、徕卡 M9 等风格，单次最多导入 10 个 <code>.cube</code> 文件并持久化管理。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">AI KEYS &amp; AUDIO</span>
+            <h3>音量键快捷操作与机械音效</h3>
+            <p>音量加循环切换光圈星芒，音量减触发拍照；内置 5 组合成机械 WAV 音效（快门、卷片、对焦、定时、开机）与 Taptic Engine 触感反馈。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Camera Simulator -->
+    <section id="preview">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Interactive Preview</span>
+          <h2>网页在线取景器模拟</h2>
+          <p>直接切换机身画幅、苔绿主题、AI HDR、LUNA.FR 构图框、光圈星芒与全部 19 款色彩风格，体验快门闪动与 X2D II 开机光影。</p>
+        </div>
+
+        <div id="sim-shell" class="sim-shell moss">
+          <div class="sim-toolbar">
+            <div class="seg-group">
+              <button class="chip active" data-body-ratio="xpan">XPAN 65:24</button>
+              <button class="chip" data-body-ratio="x2d-4-3">X2D II 4:3</button>
+              <button class="chip" data-body-ratio="x2d-16-9">X2D II 16:9</button>
+              <button class="chip gold active" id="btn-moss">苔绿机身</button>
+            </div>
+            <div class="seg-group">
+              <button class="chip gold active" id="btn-hdr">AI HDR</button>
+              <button class="chip" id="btn-fr">LUNA.FR</button>
+              <button class="chip gold" id="btn-star">光圈关</button>
+            </div>
+          </div>
+
+          <div class="sim-stage">
+            <div id="sim-vf" class="sim-vf">
+              <img id="sim-img" src="assets/samples/xpan-65-24.jpg" alt="模拟取景画面">
+              <div class="grid-lines"></div>
+              <div id="sim-starburst" class="starburst-overlay">
+                <div class="star-node" style="left:28%;top:36%"><span class="diag"></span><span class="diag d2"></span></div>
+                <div class="star-node" style="left:66%;top:28%"><span class="diag"></span><span class="diag d2"></span></div>
+                <div class="star-node" style="left:51%;top:52%"><span class="diag"></span><span class="diag d2"></span></div>
+              </div>
+              <div id="sim-fr-box" class="luna-fr-box"></div>
+              <div id="sim-fr-tip" class="luna-fr-tip">✦ 人像 / 主体居中 · 推荐 vivo 蔡司</div>
+            </div>
+          </div>
+
+          <div id="sim-presets" class="sim-presets"></div>
+
+          <div class="sim-bottom">
+            <div class="intensity-wrap">
+              <span>滤镜强度</span>
+              <input id="sim-intensity" type="range" min="0" max="100" value="100">
+              <strong id="sim-intensity-val" style="color:#fff">100%</strong>
+            </div>
+            <span id="sim-status" style="font-size:12px;color:var(--muted)"></span>
+            <div class="shutter-actions">
+              <button class="btn btn-secondary" style="padding:9px 14px;font-size:12px" id="btn-x2d-boot">X2D II 开机光影</button>
+              <button class="sim-shutter-btn" id="btn-shutter-sim" title="模拟按下快门"><span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 Shooting Modes -->
+    <section id="modes">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">9 Shooting Modes</span>
+          <h2>一台相机，九种拍法。</h2>
+          <p>覆盖随手记录、多帧降噪、原始数据留档、夜景长曝、动态照片、胶片双曝光与超宽幅全景扫拍。</p>
+        </div>
+        <div class="modes-grid">
+          <div class="mode-card"><div class="mode-head"><h3>普通 · LUNA.4I</h3><span class="mode-badge">4I</span></div><p>日常全场景拍摄，常驻 AI HDR 自动平衡高光灯泡、白底文字与暗部层次。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>LUNA 高质量 HQ</h3><span class="mode-badge">HQ</span></div><p>快速采集多帧并在 Metal 管线内平均降噪与锐化，画面更纯净、细节更扎实。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>LUNA HQ RAW</h3><span class="mode-badge">RAW</span></div><p>在高质量成品图之外同步保存原始 DNG 数据（取决于机型 ProRAW / RAW 支持）。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>LUNA UP 超高像素</h3><span class="mode-badge">UP</span></div><p>LUNA Zoom SR 高分辨率 Lanczos 放大与暗部降噪，自动按设备内存安全限制上限避免闪退。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>快速拍摄 ISP</h3><span class="mode-badge">FAST</span></div><p>优先速度低延迟直出，抓拍街头与瞬间动态更利落。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>LUNA 夜景 ART</h3><span class="mode-badge">ART</span></div><p>支持光轨叠加与弱光多帧合成两种模式，取景器实时显示合成进度环，可随时提前结束。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>LUNA 动态照片</h3><span class="mode-badge">3s</span></div><p>拍摄时同步录制约 3 秒 H.264 动态视频，预览页支持一键切换播放，且可套用全套 10 款相框。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>双重曝光</h3><span class="mode-badge">2×</span></div><p>锁定第 1 张后取景器实时叠影构图，支持滤色 / 柔光 / 正片叠底三种混合模式。</p></div>
+          <div class="mode-card"><div class="mode-head"><h3>XPAN 全景</h3><span class="mode-badge">PANO</span></div><p>陀螺仪引导水平平稳扫拍，自动采集并拼接超宽幅 65:24 电影全景。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 Watermark Frames -->
+    <section id="frames">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Frames · 4 Categories</span>
+          <h2>10 款电影感与圣诞限定相框</h2>
+          <p>经典白框、XPAN 电影黑框（带 35mm 齿孔）、专业参数条、LUNA.4I 标志及 5 款 8.0 Noel 圣诞限定框；成片预览页支持无损换框重新导出。</p>
+        </div>
+        <div class="frame-preview-box">
+          <div id="frame-chips" class="seg-group" style="justify-content:center"></div>
+          <div id="frame-canvas" class="frame-canvas">
+            <img src="assets/samples/xpan-65-24.jpg" alt="相框预览图">
+            <div class="frame-meta">
+              <strong id="frame-title">H A S S E L B L A D   X P A N</strong>
+              <span id="frame-sub">24mm  f/1.8  1/125s  ISO 100  ·  哈苏电影</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 Official Icons -->
+    <section id="icons">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">App Icons · Noel 8.0</span>
+          <h2>11 款官方应用图标</h2>
+          <p>全部裁切为纯 RGB 无透明通道 1024×1024 图标，启动引导页与设置页均可一键切换。点击下方任意图标预览主屏幕效果。</p>
+        </div>
+        <div class="icons-layout">
+          <div id="icons-grid" class="icons-grid"></div>
+          <div class="homescreen-mock">
+            <div class="hs-time">11:24</div>
+            <div class="hs-grid">
+              <div class="hs-app"><span class="dot"></span><span>照片</span></div>
+              <div class="hs-app"><span class="dot"></span><span>地图</span></div>
+              <div class="hs-app"><img id="hs-active-icon" src="assets/icons/default.png" alt="当前图标"><span>Hassle Kam</span></div>
+              <div class="hs-app"><span class="dot"></span><span>设置</span></div>
+              <div class="hs-app"><span class="dot"></span><span>备忘录</span></div>
+              <div class="hs-app"><span class="dot"></span><span>天气</span></div>
+              <div class="hs-app"><span class="dot"></span><span>文件</span></div>
+              <div class="hs-app"><span class="dot"></span><span>音乐</span></div>
+            </div>
+            <div id="hs-caption" class="hs-caption">当前主屏幕图标：默认</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Home Screen Widgets -->
+    <section id="widgets">
+      <div class="container">
+        <div class="sec-head" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px">
+          <div>
+            <span class="eyebrow">WidgetKit · 6 Widgets</span>
+            <h2>把机械感留在主屏幕</h2>
+            <p>XPAN 胶片条、模式快捷栏与快门拨盘，深色 / 浅色各一套共 6 款，支持 <code>hasslekam://</code> 一键直达。</p>
+          </div>
+          <div class="seg-group">
+            <button class="chip active" data-widget-theme="dark">深色主题</button>
+            <button class="chip" data-widget-theme="light">浅色主题</button>
+          </div>
+        </div>
+
+        <div id="widgets-grid" class="widgets-grid">
+          <div class="widget-card">
+            <div class="sprockets"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="w-film-photo"><img src="assets/samples/xpan-65-24.jpg" alt="XPAN 胶片条"></div>
+            <div class="w-meta"><span style="color:#ff6a00;font-weight:700">XPAN 65:24</span><span>24mm f/1.8 1/125 ISO 100</span></div>
+            <div class="sprockets" style="margin-top:6px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+
+          <div class="widget-card">
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+              <span><strong style="color:#ff6a00">H</strong> HASSLE KAM · 快捷栏</span>
+              <span style="opacity:.68">CINE</span>
+            </div>
+            <div class="w-quick-tiles">
+              <div><span style="color:#ff6a00">XPAN</span><small>65:24</small></div>
+              <div><span>X2D II</span><small>4:3</small></div>
+              <div><span>PANO</span><small>全景</small></div>
+              <div><span>NIGHT</span><small>夜景</small></div>
+            </div>
+          </div>
+
+          <div class="widget-card">
+            <div class="w-dial-wrap">
+              <div class="w-dial">
+                <strong>CINE</strong>
+                <span>哈苏电影</span>
+              </div>
+              <div style="flex:1">
+                <div style="font-size:11px;font-weight:700">快门拨盘 · 色彩直达</div>
+                <div style="font-size:10px;opacity:.62;margin-top:2px">点击以指定胶片风格启动</div>
+                <div class="w-pills">
+                  <span class="on">哈苏电影</span>
+                  <span>vivo 蔡司</span>
+                  <span>Portra 400</span>
+                  <span>黑白</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Install -->
+    <section id="download">
+      <div class="container">
+        <div class="download-box">
+          <span class="eyebrow">Download · v8.0-noel-cn</span>
+          <h2 style="font-size:clamp(26px,3.2vw,34px);margin-bottom:8px">下载 HassleKamIOS-8.0-Noel-CN.ipa</h2>
+          <p style="color:var(--muted);font-size:14.5px">未签名 ARM64 真机安装包，包含主程序与 6 款 WidgetKit 小部件扩展。可通过 GitHub 直链或第三方镜像下载。</p>
+
+          <div class="cta-row" style="margin-top:20px">
+            <a class="btn btn-primary" href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa">GitHub 直链下载 IPA</a>
+            <a class="btn btn-secondary" href="https://gh-proxy.com/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa">镜像加速 1（gh-proxy.com）</a>
+            <a class="btn btn-secondary" href="https://gh-proxy.org/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa">镜像加速 2（gh-proxy.org）</a>
+            <a class="btn btn-secondary" href="https://github.com/tony-wang1992/HassleKamIOS/releases/tag/v8.0-noel-cn">Release 页面</a>
+          </div>
+
+          <table class="dl-table">
+            <tr><th>版本</th><td><code>8.0 Noel CN (Build 76)</code> · Tag <code>v8.0-noel-cn</code></td></tr>
+            <tr><th>文件大小</th><td><code>20.55 MB</code>（21,550,047 bytes）</td></tr>
+            <tr><th>包名 / URL</th><td><code>com.hasslekam.ios</code> · 小部件 <code>com.hasslekam.ios.widgets</code> · <code>hasslekam://</code></td></tr>
+            <tr><th>系统要求</th><td>iOS 16.0+（ARM64 iPhone 真机）</td></tr>
+            <tr><th>SHA-256</th><td><code>0b8c9036bdf08d530a1e35fb52f6548b7646615adc457321440b296738e67b9f</code> <button class="copy-mini" data-copy-sha>复制</button></td></tr>
+          </table>
+
+          <div class="install-tabs">
+            <button class="chip active" data-install-tab="sideloadly">Sideloadly (Win / Mac)</button>
+            <button class="chip" data-install-tab="trollstore">TrollStore 巨魔直装</button>
+            <button class="chip" data-install-tab="altstore">AltStore / SideStore</button>
+            <button class="chip" data-install-tab="xcode">Xcode 源码编译</button>
+          </div>
+
+          <div id="panel-sideloadly" class="install-panel active">
+            <ol>
+              <li>在 Windows 或 macOS 安装 <strong>Sideloadly</strong> 并通过数据线连接 iPhone。</li>
+              <li>将下载的 <code>HassleKamIOS-8.0-Noel-CN.ipa</code> 拖入 Sideloadly，填写你的 Apple ID。</li>
+              <li>点击 <strong>Start</strong> 完成自签与安装（首次安装需在「设置 → 通用 → VPN 与设备管理」中信任证书）。</li>
+              <li>免费 Apple ID 每 7 天需续签一次；App 内置 App Group 安全回退机制，无证书共享权限也不会闪退。</li>
+            </ol>
+          </div>
+          <div id="panel-trollstore" class="install-panel">
+            <ol>
+              <li>在支持 TrollStore（巨魔商店）的设备上直接下载 <code>HassleKamIOS-8.0-Noel-CN.ipa</code>。</li>
+              <li>通过「共享 → 用 TrollStore 打开」完成永久直装，无需 7 天续签。</li>
+              <li>完整支持主程序与 6 款桌面小部件之间的 App Group 照片与参数实时同步。</li>
+            </ol>
+          </div>
+          <div id="panel-altstore" class="install-panel">
+            <ol>
+              <li>将下载好的 <code>.ipa</code> 传至 iPhone 的「文件」App。</li>
+              <li>打开 AltStore / SideStore → <strong>My Apps</strong> → 点击左上角 <strong>+</strong> 选择该 IPA。</li>
+              <li>安装完成后长按主屏幕空白处点击 <strong>+</strong> 搜索「Hassle Kam」即可添加 6 款小部件。</li>
+            </ol>
+          </div>
+          <div id="panel-xcode" class="install-panel">
+            <ol>
+              <li>克隆仓库并使用 XcodeGen 生成 Xcode 工程：</li>
+            </ol>
+            <pre>git clone https://github.com/tony-wang1992/HassleKamIOS.git
+cd HassleKamIOS
+brew install xcodegen
+xcodegen generate
+open HassleKamIOS.xcodeproj</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- X2D II Boot Modal -->
+  <div id="boot-modal" class="boot-modal">
+    <div class="boot-h">H</div>
+    <div class="boot-line"></div>
+    <div class="boot-title">HASSELBLAD</div>
+    <div class="boot-sub">X 2 D  II  ·  1 0 0 C  M O D E</div>
+  </div>
+
+  <footer>
+    <div class="container foot-inner">
+      <div>
+        <strong>HassleKamIOS</strong> · MIT 开源 · 原作设计：<a href="https://github.com/minhdat5122010-dev/XPAN-MODE.">Yume. System / Đỗ Đạt</a> · 中文参考：<a href="https://github.com/Bai-2008/Hassle-Kam-CN">Bai-2008/Hassle-Kam-CN</a>
+      </div>
+      <div>
+        <a href="https://github.com/tony-wang1992/HassleKamIOS">GitHub</a> ·
+        <a href="https://github.com/tony-wang1992/HassleKamIOS/releases">Releases</a> ·
+        <a href="https://github.com/tony-wang1992/HassleKamIOS/blob/main/CHANGELOG.md">Changelog</a> ·
+        <a href="https://github.com/tony-wang1992/HassleKamIOS/issues">Issues</a>
+      </div>
+      <div style="width:100%;font-size:11.5px;opacity:.72">
+        免责声明：Hasselblad、XPAN、X2D 等名称与相关标识归各自权利人所有。本项目是非官方开源个人学习与摄影工具，不隶属于 Hasselblad 或任何影像品牌。样张素材来自上游项目公开展示内容。
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
