@@ -12,23 +12,39 @@ struct PhotoPreviewSheet: View {
     let baseImage: UIImage
     let videoURL: URL?
     let meta: CapturedPhotoMeta?
+    let record: StoredPhotoRecord?
+    let onDelete: (() -> Void)?
+    let onExportToSystemAlbum: (() -> Void)?
 
     @State private var displayedImage: UIImage
     @State private var selectedFrame: WatermarkStyle
     @State private var showingVideo: Bool = false
+    @State private var showDeleteConfirm: Bool = false
     @Environment(\.dismiss) private var dismiss
 
     private let orange = Color(red: 1.0, green: 0.416, blue: 0.0)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
 
-    init(engine: CameraEngine, initialImage: UIImage, baseImage: UIImage, videoURL: URL?, meta: CapturedPhotoMeta?) {
+    init(
+        engine: CameraEngine,
+        initialImage: UIImage,
+        baseImage: UIImage,
+        videoURL: URL?,
+        meta: CapturedPhotoMeta?,
+        record: StoredPhotoRecord? = nil,
+        onDelete: (() -> Void)? = nil,
+        onExportToSystemAlbum: (() -> Void)? = nil
+    ) {
         self.engine = engine
         self.initialImage = initialImage
         self.baseImage = baseImage
         self.videoURL = videoURL
         self.meta = meta
+        self.record = record
+        self.onDelete = onDelete
+        self.onExportToSystemAlbum = onExportToSystemAlbum
         self._displayedImage = State(initialValue: initialImage)
-        self._selectedFrame = State(initialValue: engine.watermarkStyle)
+        self._selectedFrame = State(initialValue: record?.watermarkStyle ?? engine.watermarkStyle)
     }
 
     var body: some View {
@@ -126,25 +142,48 @@ struct PhotoPreviewSheet: View {
                 }
 
                 // Actions
-                HStack(spacing: 12) {
-                    Button {
-                        engine.saveReFramedCopy(displayedImage)
-                    } label: {
-                        Label("保存新副本", systemImage: "square.and.arrow.down")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.white.opacity(0.14), in: Capsule())
+                VStack(spacing: 10) {
+                    HStack(spacing: 12) {
+                        Button {
+                            engine.saveReFramedCopy(
+                                displayedImage,
+                                baseImage: baseImage,
+                                meta: meta,
+                                watermarkStyle: selectedFrame
+                            )
+                        } label: {
+                            Label("保存新副本", systemImage: "square.and.arrow.down")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(Color.white.opacity(0.14), in: Capsule())
+                        }
+
+                        ShareLink(
+                            item: Image(uiImage: displayedImage),
+                            preview: SharePreview("Hassle Kam", image: Image(uiImage: displayedImage))
+                        ) {
+                            Label("分享成片", systemImage: "square.and.arrow.up")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.black)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(orange, in: Capsule())
+                        }
                     }
 
-                    ShareLink(item: Image(uiImage: displayedImage), preview: SharePreview("Hassle Kam 8.0", image: Image(uiImage: displayedImage))) {
-                        Label("分享成片", systemImage: "square.and.arrow.up")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(orange, in: Capsule())
+                    if let onExportToSystemAlbum = onExportToSystemAlbum {
+                        Button {
+                            onExportToSystemAlbum()
+                        } label: {
+                            Label("存入本机相册", systemImage: "photo.on.rectangle.angled")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(gold)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 9)
+                                .background(Color.white.opacity(0.08), in: Capsule())
+                        }
                     }
                 }
             }
@@ -153,10 +192,27 @@ struct PhotoPreviewSheet: View {
             .navigationTitle("成片预览")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if onDelete != nil {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            Image(systemName: "trash")
+                                .foregroundColor(.red)
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }
                         .foregroundColor(orange)
                 }
+            }
+            .confirmationDialog("确定删除这张 App 内照片？", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button("删除照片", role: .destructive) {
+                    onDelete?()
+                    dismiss()
+                }
+                Button("取消", role: .cancel) {}
             }
         }
         .preferredColorScheme(.dark)

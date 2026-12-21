@@ -56,11 +56,11 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/HassleKamIOS.app Payload/
-          zip -r HassleKamIOS-8.0-Noel-CN.ipa Payload
-          ls -lh HassleKamIOS-8.0-Noel-CN.ipa
+          zip -r HassleKamIOS-1.0.1.ipa Payload
+          ls -lh HassleKamIOS-1.0.1.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HassleKamIOS-8.0-Noel-CN-ipa
-          path: HassleKamIOS-8.0-Noel-CN.ipa
+          name: HassleKamIOS-1.0.1-ipa
+          path: HassleKamIOS-1.0.1.ipa

@@ -12,8 +12,8 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     TARGETED_DEVICE_FAMILY: "1"
     SUPPORTS_MACCATALYST: "NO"
-    MARKETING_VERSION: "8.0"
-    CURRENT_PROJECT_VERSION: "76"
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: "77"
 
 targets:
   HassleKamIOS:
@@ -45,7 +45,7 @@ targets:
               - hasslekam
         NSCameraUsageDescription: "需要使用相机进行取景、手动参数控制、LUNA.4I AI HDR 与照片拍摄。"
         NSPhotoLibraryAddUsageDescription: "需要将拍摄的成品照片、RAW（DNG）与实况视频保存到系统相册。"
-        NSPhotoLibraryUsageDescription: "需要访问相册以预览您拍摄的照片与导入色彩配置。"
+        NSPhotoLibraryUsageDescription: "需要访问相册以预览、管理与删除您拍摄的照片，以及导入色彩配置。"
         NSMotionUsageDescription: "需要使用陀螺仪与姿态传感器驱动实时水平仪和 XPAN 全景拍摄。"
         NSMicrophoneUsageDescription: "Live Art 实况照片录制时可能需要采集环境音。"
         LSSupportsOpeningDocumentsInPlace: true

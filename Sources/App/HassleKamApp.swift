@@ -3,8 +3,9 @@ import SwiftUI
 @main
 struct HassleKamApp: App {
     @StateObject private var engine = CameraEngine()
-    @State private var showSplash: Bool = true
-    @State private var showX2DBoot: Bool = false
+    @State private var showX2DBoot: Bool = true
+    @State private var bootPlaybackID: UUID = UUID()
+    @State private var hasTriggeredColdBoot: Bool = false
 
     init() {
         UIApplication.shared.isIdleTimerDisabled = true
@@ -13,12 +14,27 @@ struct HassleKamApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                CameraView(engine: engine, triggerX2DBoot: {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        showX2DBoot = true
+                CameraView(
+                    engine: engine,
+                    isOnboardingActive: !engine.hasCompletedInitialIconSetup,
+                    triggerX2DBoot: {
+                        bootPlaybackID = UUID()
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            showX2DBoot = true
+                        }
+                        SoundAndHapticsManager.shared.playBootChime()
                     }
-                    SoundAndHapticsManager.shared.playBootChime()
-                })
+                )
+
+                if !engine.hasCompletedInitialIconSetup {
+                    NoelSplashView(engine: engine) {
+                        withAnimation(.easeInOut(duration: 0.38)) {
+                            engine.completeInitialIconSetup()
+                        }
+                    }
+                    .transition(.opacity)
+                    .zIndex(30)
+                }
 
                 if showX2DBoot {
                     X2DBootOverlay {
@@ -26,28 +42,19 @@ struct HassleKamApp: App {
                             showX2DBoot = false
                         }
                     }
+                    .id(bootPlaybackID)
                     .transition(.opacity)
-                    .zIndex(20)
-                }
-
-                if showSplash && engine.showNoelSplashOnLaunch {
-                    NoelSplashView(engine: engine) {
-                        withAnimation(.easeInOut(duration: 0.38)) {
-                            showSplash = false
-                        }
-                    }
-                    .transition(.opacity)
-                    .zIndex(30)
+                    .zIndex(40)
                 }
             }
             .preferredColorScheme(.dark)
             .onOpenURL { url in
-                showSplash = false
                 engine.handleDeepLink(url)
             }
             .onAppear {
-                if !engine.showNoelSplashOnLaunch {
-                    showSplash = false
+                if !hasTriggeredColdBoot {
+                    hasTriggeredColdBoot = true
+                    SoundAndHapticsManager.shared.playBootChime()
                 }
             }
         }

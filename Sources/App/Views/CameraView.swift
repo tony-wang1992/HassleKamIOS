@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct CameraView: View {
     @ObservedObject var engine: CameraEngine
+    let isOnboardingActive: Bool
     let triggerX2DBoot: () -> Void
 
     @StateObject private var motion = MotionLevelManager()
@@ -10,16 +11,19 @@ struct CameraView: View {
 
     @State private var selectedControl: ManualControlType? = nil
     @State private var showLUTImporter: Bool = false
-    @State private var showPreviewSheet: Bool = false
+    @State private var showGallerySheet: Bool = false
     @State private var showSettingsSheet: Bool = false
-    @State private var showSplashReplay: Bool = false
     @State private var focusReticlePoint: CGPoint? = nil
 
     private let hasselbladOrange = Color(red: 1.0, green: 0.416, blue: 0.0)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    }
 
-    init(engine: CameraEngine, triggerX2DBoot: @escaping () -> Void) {
+    init(engine: CameraEngine, isOnboardingActive: Bool = false, triggerX2DBoot: @escaping () -> Void) {
         self.engine = engine
+        self.isOnboardingActive = isOnboardingActive
         self.triggerX2DBoot = triggerX2DBoot
         self._framing = ObservedObject(wrappedValue: engine.framingAssistant)
     }
@@ -80,8 +84,16 @@ struct CameraView: View {
             }
         }
         .onAppear {
-            engine.start()
-            motion.start()
+            if !isOnboardingActive {
+                engine.start()
+                motion.start()
+            }
+        }
+        .onChange(of: isOnboardingActive) { active in
+            if !active {
+                engine.start()
+                motion.start()
+            }
         }
         .onDisappear {
             engine.stop()
@@ -96,16 +108,8 @@ struct CameraView: View {
                 engine.importCubeLUTs(urls: urls)
             }
         }
-        .sheet(isPresented: $showPreviewSheet) {
-            if let img = engine.lastCapturedImage {
-                PhotoPreviewSheet(
-                    engine: engine,
-                    initialImage: img,
-                    baseImage: engine.lastCapturedBaseImage ?? img,
-                    videoURL: engine.lastCapturedVideoURL,
-                    meta: engine.lastCapturedMeta
-                )
-            }
+        .sheet(isPresented: $showGallerySheet) {
+            PhotoGallerySheet(engine: engine, systemLibrary: engine.systemPhotoLibrary)
         }
         .sheet(isPresented: $showSettingsSheet) {
             SettingsSheet(
@@ -116,19 +120,8 @@ struct CameraView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                         triggerX2DBoot()
                     }
-                },
-                onReplayNoelSplash: {
-                    showSettingsSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                        showSplashReplay = true
-                    }
                 }
             )
-        }
-        .fullScreenCover(isPresented: $showSplashReplay) {
-            NoelSplashView(engine: engine) {
-                showSplashReplay = false
-            }
         }
     }
 
@@ -676,21 +669,32 @@ struct CameraView: View {
 
     private var bottomShutterDeck: some View {
         HStack {
-            // Last capture thumbnail
+            // Last capture thumbnail / photo storage gallery entry
             Button {
-                if engine.lastCapturedImage != nil { showPreviewSheet = true }
+                showGallerySheet = true
             } label: {
                 Group {
                     if let thumb = engine.lastCapturedImage {
                         Image(uiImage: thumb).resizable().scaledToFill()
                     } else {
                         Color.white.opacity(0.08)
-                            .overlay(Image(systemName: "photo").foregroundColor(.gray))
+                            .overlay(
+                                Image(systemName: engine.photoStorageLocation == .inApp ? "photo.stack" : "photo.on.rectangle")
+                                    .foregroundColor(.gray)
+                            )
                     }
                 }
                 .frame(width: 50, height: 50)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.28), lineWidth: 1))
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: engine.photoStorageLocation == .inApp ? "folder.fill" : "photo.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(3)
+                        .background(Color.black.opacity(0.72), in: Circle())
+                        .padding(2)
+                }
             }
 
             Spacer()
@@ -739,7 +743,7 @@ struct CameraView: View {
                     Text("H")
                         .font(.system(size: 18, weight: .bold, design: .serif))
                         .foregroundColor(hasselbladOrange)
-                    Text("8.0 CN")
+                    Text("v\(appVersion)")
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundColor(gold)
                 }

@@ -12,6 +12,9 @@ struct NoelSplashView: View {
 
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
     private let orange = Color(red: 1.0, green: 0.416, blue: 0.0)
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    }
 
     var body: some View {
         ZStack {
@@ -75,7 +78,7 @@ struct NoelSplashView: View {
                     .opacity(appeared ? 1.0 : 0.0)
 
                 VStack(spacing: 8) {
-                    Text("✦  NOEL EDITION · 8.0 CN  ✦")
+                    Text("✦  NOEL EDITION · v\(appVersion)  ✦")
                         .font(.caption2.weight(.semibold))
                         .tracking(2.4)
                         .foregroundColor(gold)
@@ -99,14 +102,19 @@ struct NoelSplashView: View {
 
                 // First-run 11-icon quick picker
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("选择你的圣诞限定图标（11 款）")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.white.opacity(0.88))
-                        Spacer()
-                        Text("当前：\(engine.activeIcon.title)")
-                            .font(.caption2)
-                            .foregroundColor(gold)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text("选择你的圣诞限定图标（11 款）")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.white.opacity(0.88))
+                            Spacer()
+                            Text("当前：\(engine.activeIcon.title)")
+                                .font(.caption2)
+                                .foregroundColor(gold)
+                        }
+                        Text("首次安装可挑选专属图标，后续可随时在「相机设置」中更改")
+                            .font(.system(size: 10))
+                            .foregroundColor(.white.opacity(0.5))
                     }
                     .padding(.horizontal, 20)
 

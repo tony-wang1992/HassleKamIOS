@@ -2,19 +2,27 @@ import SwiftUI
 
 /// Comprehensive Settings sheet featuring:
 /// - 11 Official App Icons Switcher (默认 + 10 Noel editions)
+/// - Photo Storage Location (App 内存储 / 本机相册)
 /// - Body & Viewfinder options (X2D II Moss Green/Obsidian, Grid, Horizon Level, AI HDR)
-/// - Interaction & Ceremony (Mechanical sound, Haptics, AI Volume Keys, Double Exposure Blend, Splash/Boot Replay)
+/// - Interaction & Ceremony (Mechanical sound, Haptics, AI Volume Keys, Double Exposure Blend, Boot Animation Replay)
 /// - 3D `.cube` LUT Management (batch import up to 10, delete)
 /// - Credits & Attribution
 struct SettingsSheet: View {
     @ObservedObject var engine: CameraEngine
     let onImportLUT: () -> Void
     let onReplayX2DBoot: () -> Void
-    let onReplayNoelSplash: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     private let orange = Color(red: 1.0, green: 0.416, blue: 0.0)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    }
+
+    private var buildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "77"
+    }
 
     private let iconColumns = [
         GridItem(.flexible(), spacing: 12),
@@ -68,6 +76,23 @@ struct SettingsSheet: View {
                     Text("点击任意图标即可切换 iPhone 主屏幕图标（默认 + 10 款圣诞限定款）。")
                 }
 
+                // Photo Storage Location
+                Section {
+                    Picker("存储位置", selection: $engine.photoStorageLocation) {
+                        ForEach(PhotoStorageLocation.allCases) { location in
+                            Text(location.title).tag(location)
+                        }
+                    }
+                } header: {
+                    Text("照片存储")
+                } footer: {
+                    if !engine.inAppPhotos.isEmpty {
+                        Text("\(engine.photoStorageLocation.descriptionText)。当前 App 内已保存 \(engine.inAppPhotos.count) 张照片。")
+                    } else {
+                        Text(engine.photoStorageLocation.descriptionText)
+                    }
+                }
+
                 // Body & Viewfinder
                 Section("机身与取景") {
                     Picker("X2D II 机身配色", selection: $engine.x2dTheme) {
@@ -91,7 +116,7 @@ struct SettingsSheet: View {
                 }
 
                 // Interaction & Ceremony
-                Section("仪式感与交互") {
+                Section {
                     Toggle("机械快门 / 对焦 / 定时音效", isOn: $engine.soundEnabled)
                     Toggle("触感震动反馈", isOn: $engine.hapticsEnabled)
                     Toggle("AI 音量按键（+光圈 / -拍照）", isOn: $engine.aiKeysEnabled)
@@ -105,19 +130,16 @@ struct SettingsSheet: View {
                             Text(b.rawValue).tag(b)
                         }
                     }
-                    Toggle("启动时显示 Noel 飘雪动画", isOn: $engine.showNoelSplashOnLaunch)
                     Button {
                         onReplayX2DBoot()
                     } label: {
                         Label("重播 X2D II 开机光影动画", systemImage: "sparkles")
                             .foregroundColor(gold)
                     }
-                    Button {
-                        onReplayNoelSplash()
-                    } label: {
-                        Label("重播 8.0 Noel 飘雪启动页", systemImage: "snowflake")
-                            .foregroundColor(gold)
-                    }
+                } header: {
+                    Text("仪式感与交互")
+                } footer: {
+                    Text("每次冷启动 App 都会自动播放 X2D II 开机光影动画；长按快门键或点击上方按钮可随时重播。")
                 }
 
                 // 3D LUT Management
@@ -167,7 +189,7 @@ struct SettingsSheet: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Hassle Kam 8.0 Noel CN · iOS 原生重构版")
                             .font(.subheadline.weight(.semibold))
-                        Text("版本：8.0 (Build 76) · SwiftUI + Metal + CoreImage + Vision + WidgetKit")
+                        Text("版本：v\(appVersion) (Build \(buildNumber)) · SwiftUI + Metal + CoreImage + Vision + WidgetKit")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         Text("原作者 / 设计：Yume. System · Đỗ Đạt\n中文版参考：Bai-2008/Hassle-Kam-CN\n说明：Hasselblad、XPAN、X2D 等名称与标识归各自权利人所有，本项目为非官方学习与个人摄影工具重构。")

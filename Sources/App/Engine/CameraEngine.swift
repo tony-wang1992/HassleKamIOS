@@ -84,9 +84,16 @@ final class CameraEngine: NSObject, ObservableObject {
             UserDefaults.standard.set(aiKeysEnabled, forKey: "hk_aiKeys")
         }
     }
-    @Published var showNoelSplashOnLaunch: Bool = true {
-        didSet { UserDefaults.standard.set(showNoelSplashOnLaunch, forKey: "hk_splash") }
+    @Published var hasCompletedInitialIconSetup: Bool = false {
+        didSet { UserDefaults.standard.set(hasCompletedInitialIconSetup, forKey: "hk_hasCompletedInitialIconSetup") }
     }
+    @Published var photoStorageLocation: PhotoStorageLocation = .inApp {
+        didSet {
+            UserDefaults.standard.set(photoStorageLocation.rawValue, forKey: "hk_photoStorageLocation")
+            refreshLatestThumbnailForCurrentStorage()
+        }
+    }
+    @Published var inAppPhotos: [StoredPhotoRecord] = []
     @Published var activeIcon: AppIconOption = .defaultIcon
 
     // Lenses
@@ -139,6 +146,7 @@ final class CameraEngine: NSObject, ObservableObject {
     let pipeline = ImageProcessingPipeline()
     let framingAssistant = FramingAssistantEngine()
     let volumeController = VolumeButtonController()
+    let systemPhotoLibrary = SystemPhotoLibraryManager()
     var onPreviewFrame: ((CIImage) -> Void)?
 
     // MARK: - Private AVFoundation properties
@@ -188,6 +196,8 @@ final class CameraEngine: NSObject, ObservableObject {
     override init() {
         super.init()
         loadPreferences()
+        reloadInAppPhotos()
+        refreshLatestThumbnailForCurrentStorage()
         customPresets = CubeLUTParser.loadPersistedPresets()
         syncActiveIconFromSystem()
 
@@ -213,7 +223,13 @@ final class CameraEngine: NSObject, ObservableObject {
         if ud.object(forKey: "hk_sound") != nil { soundEnabled = ud.bool(forKey: "hk_sound") }
         if ud.object(forKey: "hk_haptics") != nil { hapticsEnabled = ud.bool(forKey: "hk_haptics") }
         if ud.object(forKey: "hk_aiKeys") != nil { aiKeysEnabled = ud.bool(forKey: "hk_aiKeys") }
-        if ud.object(forKey: "hk_splash") != nil { showNoelSplashOnLaunch = ud.bool(forKey: "hk_splash") }
+        if ud.object(forKey: "hk_hasCompletedInitialIconSetup") != nil {
+            hasCompletedInitialIconSetup = ud.bool(forKey: "hk_hasCompletedInitialIconSetup")
+        }
+        if let raw = ud.string(forKey: "hk_photoStorageLocation"),
+           let loc = PhotoStorageLocation(rawValue: raw) {
+            photoStorageLocation = loc
+        }
         SoundAndHapticsManager.shared.soundEnabled = soundEnabled
         SoundAndHapticsManager.shared.hapticsEnabled = hapticsEnabled
     }
@@ -376,6 +392,12 @@ final class CameraEngine: NSObject, ObservableObject {
         } else if let modeRaw = items["mode"], let m = ShootingMode(rawValue: modeRaw) {
             showBanner("已切换：\(bodyMode.rawValue) · \(m.displayTitle)")
         }
+    }
+
+    // MARK: - First-Launch Icon Setup
+
+    func completeInitialIconSetup() {
+        hasCompletedInitialIconSetup = true
     }
 
     // MARK: - App Icon Switching (11 Icons)
@@ -902,7 +924,14 @@ final class CameraEngine: NSObject, ObservableObject {
                     self.isCapturing = false
                 }
                 SharedStore.shared.saveLastCapture(image: stitched, meta: updatedMeta)
-                self.saveToPhotoLibrary(image: framed, rawData: nil, videoURL: nil)
+                self.persistCapturedMedia(
+                    finalImage: framed,
+                    baseImage: stitched,
+                    meta: updatedMeta,
+                    watermarkStyle: self.watermarkStyle,
+                    rawData: nil,
+                    videoURL: nil
+                )
             } else {
                 DispatchQueue.main.async {
                     self.isCapturing = false
@@ -1022,7 +1051,14 @@ final class CameraEngine: NSObject, ObservableObject {
                     self.isCapturing = false
                 }
                 SharedStore.shared.saveLastCapture(image: base, meta: updatedMeta)
-                self.saveToPhotoLibrary(image: framed, rawData: nil, videoURL: outURL)
+                self.persistCapturedMedia(
+                    finalImage: framed,
+                    baseImage: base,
+                    meta: updatedMeta,
+                    watermarkStyle: self.watermarkStyle,
+                    rawData: nil,
+                    videoURL: outURL
+                )
             } else {
                 DispatchQueue.main.async { self.isCapturing = false }
             }
@@ -1050,17 +1086,151 @@ final class CameraEngine: NSObject, ObservableObject {
             self.lastCapturedMeta = updatedMeta
         }
         SharedStore.shared.saveLastCapture(image: baseImage, meta: updatedMeta)
-        saveToPhotoLibrary(image: finalImage, rawData: rawData, videoURL: videoURL)
+        persistCapturedMedia(
+            finalImage: finalImage,
+            baseImage: baseImage,
+            meta: updatedMeta,
+            watermarkStyle: watermarkStyle,
+            rawData: rawData,
+            videoURL: videoURL
+        )
     }
 
-    func saveReFramedCopy(_ image: UIImage) {
-        saveToPhotoLibrary(image: image, rawData: nil, videoURL: nil)
+    func reloadInAppPhotos() {
+        let records = AppPhotoStore.shared.loadRecords()
+        if Thread.isMainThread {
+            inAppPhotos = records
+        } else {
+            DispatchQueue.main.async {
+                self.inAppPhotos = records
+            }
+        }
+    }
+
+    func refreshLatestThumbnailForCurrentStorage() {
+        if photoStorageLocation == .inApp {
+            let latest = inAppPhotos.first
+            let thumb = latest.flatMap { AppPhotoStore.shared.loadThumbnail(for: $0) }
+            if Thread.isMainThread {
+                lastCapturedImage = thumb
+            } else {
+                DispatchQueue.main.async {
+                    self.lastCapturedImage = thumb
+                }
+            }
+        } else {
+            systemPhotoLibrary.fetchLatestThumbnail { [weak self] image in
+                guard let self, self.photoStorageLocation == .systemAlbum else { return }
+                if let image = image {
+                    self.lastCapturedImage = image
+                }
+            }
+        }
+    }
+
+    func deleteInAppPhotos(ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        let updated = AppPhotoStore.shared.delete(ids: ids)
+        DispatchQueue.main.async {
+            self.inAppPhotos = updated
+            if let first = updated.first {
+                self.lastCapturedImage = AppPhotoStore.shared.loadThumbnail(for: first)
+                self.lastCapturedBaseImage = AppPhotoStore.shared.loadBaseImage(for: first)
+                self.lastCapturedMeta = first.meta
+                self.lastCapturedVideoURL = AppPhotoStore.shared.videoURL(for: first)
+            } else {
+                self.lastCapturedImage = nil
+                self.lastCapturedBaseImage = nil
+                self.lastCapturedMeta = nil
+                self.lastCapturedVideoURL = nil
+            }
+            SoundAndHapticsManager.shared.tick()
+            self.showBanner("已删除 \(ids.count) 张照片")
+        }
+    }
+
+    func exportInAppPhotoToSystemAlbum(_ record: StoredPhotoRecord) {
+        workQueue.async { [weak self] in
+            guard let self else { return }
+            guard let fullImage = AppPhotoStore.shared.loadFullImage(for: record) else {
+                DispatchQueue.main.async {
+                    self.showBanner("读取 App 内照片失败")
+                }
+                return
+            }
+            let rawData = AppPhotoStore.shared.rawData(for: record)
+            let videoURL = AppPhotoStore.shared.videoURL(for: record)
+            self.saveToPhotoLibrary(image: fullImage, rawData: rawData, videoURL: videoURL)
+        }
+    }
+
+    private func persistCapturedMedia(
+        finalImage: UIImage,
+        baseImage: UIImage,
+        meta: CapturedPhotoMeta,
+        watermarkStyle: WatermarkStyle,
+        rawData: Data?,
+        videoURL: URL?
+    ) {
+        if photoStorageLocation == .inApp {
+            let saved = AppPhotoStore.shared.savePhoto(
+                finalImage: finalImage,
+                baseImage: baseImage,
+                meta: meta,
+                watermarkStyle: watermarkStyle,
+                rawData: rawData,
+                videoURL: videoURL
+            )
+            let updatedRecords = AppPhotoStore.shared.loadRecords()
+            DispatchQueue.main.async {
+                self.inAppPhotos = updatedRecords
+                if let saved = saved {
+                    if let persistentVideo = AppPhotoStore.shared.videoURL(for: saved) {
+                        self.lastCapturedVideoURL = persistentVideo
+                    }
+                    SoundAndHapticsManager.shared.notifySuccess()
+                    if rawData != nil { self.showBanner("已保存 RAW + 成品图至 App 内") }
+                    else if videoURL != nil { self.showBanner("已保存 Live Art 至 App 内") }
+                    else { self.showBanner("已保存至 App 内相册") }
+                } else {
+                    self.showBanner("保存至 App 内失败")
+                }
+            }
+        } else {
+            saveToPhotoLibrary(image: finalImage, rawData: rawData, videoURL: videoURL)
+        }
+    }
+
+    func saveReFramedCopy(
+        _ image: UIImage,
+        baseImage: UIImage? = nil,
+        meta: CapturedPhotoMeta? = nil,
+        watermarkStyle: WatermarkStyle? = nil
+    ) {
+        if photoStorageLocation == .inApp {
+            let resolvedMeta = meta ?? makeMeta(width: Int(image.size.width), height: Int(image.size.height))
+            let resolvedBase = baseImage ?? image
+            let resolvedStyle = watermarkStyle ?? self.watermarkStyle
+            workQueue.async { [weak self] in
+                guard let self else { return }
+                self.persistCapturedMedia(
+                    finalImage: image,
+                    baseImage: resolvedBase,
+                    meta: resolvedMeta,
+                    watermarkStyle: resolvedStyle,
+                    rawData: nil,
+                    videoURL: nil
+                )
+            }
+        } else {
+            saveToPhotoLibrary(image: image, rawData: nil, videoURL: nil)
+        }
     }
 
     private func saveToPhotoLibrary(image: UIImage, rawData: Data?, videoURL: URL?) {
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] status in
+        PHPhotoLibrary.requestAuthorization(for: .readWrite) { [weak self] status in
             guard status == .authorized || status == .limited else {
-                DispatchQueue.main.async { self?.showBanner("未授予相册写入权限") }
+                DispatchQueue.main.async { self?.showBanner("未授予相册权限，无法保存至本机相册") }
                 return
             }
             guard let jpegData = image.jpegData(compressionQuality: 0.96) else { return }
@@ -1081,9 +1251,10 @@ final class CameraEngine: NSObject, ObservableObject {
                 DispatchQueue.main.async {
                     if success {
                         SoundAndHapticsManager.shared.notifySuccess()
-                        if rawData != nil { self?.showBanner("已保存 RAW + 成品图") }
-                        else if videoURL != nil { self?.showBanner("已保存 Live Art 动态照片") }
-                        else { self?.showBanner("已保存至相册") }
+                        self?.systemPhotoLibrary.reloadAssets()
+                        if rawData != nil { self?.showBanner("已保存 RAW + 成品图至本机相册") }
+                        else if videoURL != nil { self?.showBanner("已保存 Live Art 至本机相册") }
+                        else { self?.showBanner("已保存至本机相册") }
                     } else {
                         // If pairedVideo fails due to missing Live Photo metadata, save image + standalone video
                         if let videoURL = videoURL {

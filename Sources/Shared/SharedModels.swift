@@ -468,9 +468,32 @@ enum ManualControlType: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+// MARK: - Photo Storage Location
+
+enum PhotoStorageLocation: String, CaseIterable, Identifiable, Codable {
+    case inApp = "inApp"
+    case systemAlbum = "systemAlbum"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .inApp: return "App 内存储"
+        case .systemAlbum: return "本机相册"
+        }
+    }
+
+    var descriptionText: String {
+        switch self {
+        case .inApp: return "拍摄的照片默认仅保存在 App 内，不主动写入系统相册"
+        case .systemAlbum: return "拍摄的照片将直接保存到本机相册，并可在左下角图库中浏览与删除"
+        }
+    }
+}
+
 // MARK: - Photo Metadata & Widget Snapshot
 
-struct CapturedPhotoMeta: Codable {
+struct CapturedPhotoMeta: Codable, Equatable {
     let bodyMode: CameraBodyMode
     let x2dAspect: X2DAspectRatio
     let shootingMode: ShootingMode

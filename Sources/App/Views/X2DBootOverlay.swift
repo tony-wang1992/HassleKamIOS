@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// Metallic light-sweep X2D II boot ceremony triggered by long-pressing the shutter button.
+/// Metallic light-sweep X2D II boot ceremony played on every cold start
+/// and manually replayable by long-pressing the shutter button or from Settings.
 struct X2DBootOverlay: View {
     let onFinish: () -> Void
 
     @State private var sweepProgress: CGFloat = -0.6
     @State private var textOpacity: Double = 0.0
     @State private var lineScale: CGFloat = 0.0
+    @State private var didFinish: Bool = false
+    @State private var finishWorkItem: DispatchWorkItem? = nil
 
     private let orange = Color(red: 1.0, green: 0.416, blue: 0.0)
 
@@ -46,6 +49,7 @@ struct X2DBootOverlay: View {
             }
         }
         .onAppear {
+            didFinish = false
             withAnimation(.easeInOut(duration: 1.25)) {
                 sweepProgress = 1.2
             }
@@ -53,12 +57,26 @@ struct X2DBootOverlay: View {
                 lineScale = 1.0
                 textOpacity = 1.0
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.55) {
-                onFinish()
+            let item = DispatchWorkItem {
+                completeOnce()
             }
+            finishWorkItem = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.55, execute: item)
+        }
+        .onDisappear {
+            finishWorkItem?.cancel()
+            finishWorkItem = nil
         }
         .onTapGesture {
-            onFinish()
+            completeOnce()
         }
+    }
+
+    private func completeOnce() {
+        guard !didFinish else { return }
+        didFinish = true
+        finishWorkItem?.cancel()
+        finishWorkItem = nil
+        onFinish()
     }
 }
