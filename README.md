@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v8.0--noel--cn%20(Build%2076)-ff6a00?style=for-the-badge" alt="Release v8.0-noel-cn">
+    <img src="https://img.shields.io/badge/Release-v1.0.1%20(Build%2077)-ff6a00?style=for-the-badge" alt="Release v1.0.1">
   </a>
   <a href="https://tony-wang1992.github.io/HassleKamIOS/">
     <img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-f4cf8d?style=for-the-badge&logoColor=090909" alt="在线网页预览">
@@ -26,7 +26,7 @@
 <p align="center">
   <a href="https://tony-wang1992.github.io/HassleKamIOS/"><strong>🌐 在线交互预览网页 →</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa"><strong>📲 直接下载 IPA（20.55 MB）→</strong></a>
+  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa"><strong>📲 直接下载 IPA（20.71 MB）→</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://github.com/Bai-2008/Hassle-Kam-CN"><strong>🤖 安卓原版（Bai-2008/Hassle-Kam-CN）→</strong></a>
 </p>
@@ -46,7 +46,8 @@
 - **AI 音量按键**：音量加循环切换光圈星芒，音量减触发拍照（可在设置中关闭）。
 - **19 款内置色彩风格 + 自定义 3D LUT**：哈苏电影、鲜艳、真实色彩、原图、自然、人像、风光、XPAN 正片、黄金时刻、黑白、富士胶片、徕卡 M9、vivo 蔡司、vivo 胶片、Portra 400、Ektar 100、Velvia 50、Tri-X 400、CineStill 800T；支持单次批量导入最多 10 个 `.cube` 文件并持久化管理。
 - **10 款相框水印（4 大类别）**：无相框、哈苏经典白框、XPAN 电影黑框（带 35mm 齿孔）、专业参数条、LUNA.4I 标志，以及 5 款圣诞限定相框（圣诞彩晕、冬日落雪、松枝红果、北欧红韵、星芒金夜）；成片预览页支持无损换框重新导出。
-- **仪式感与机械音效**：8.0 Noel 互动飘雪启动动画（无引流页）、长按快门触发 `X2D II` 金属光影开机动画、5 组合成机械 WAV 音效与触感震动反馈。
+- **默认 App 内存储 & 图库编辑管理**：拍摄照片默认仅保存在 App 沙盒内，不主动写入系统相册；可在「相机设置 → 照片存储」切换为「App 内存储」或「本机相册」，左下角常驻图库入口支持多选/单张删除（含系统相册直接删除）、10 款相框无损切换与手动导出。
+- **仪式感与机械音效**：首次安装专属 11 款图标引导页（后续在设置内更改）、每次冷启动自动播放 `X2D II` 金属光影开机动画（长按快门或设置内可重播）、5 组合成机械 WAV 音效与触感震动反馈。
 
 ## 🧭 9 大拍摄模式
 
@@ -64,7 +65,7 @@
 
 ## 🎄 11 款官方应用图标
 
-启动引导页与「相机设置」内均可一键切换（全部裁切为纯 RGB 无透明通道 `1024×1024` 图标）：
+首次安装进入 App 时可挑选专属图标，后续在「相机设置」内随时切换（全部裁切为纯 RGB 无透明通道 `1024×1024` 图标）：
 
 <p align="center">
   <img src="docs/assets/readme-icons-grid.png" alt="11 款官方应用图标" width="100%">
@@ -89,21 +90,21 @@
 ## 📲 下载与安装 IPA
 
 <p align="center">
-  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa">
-    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-HassleKamIOS--8.0--Noel--CN.ipa-2ea44f?style=for-the-badge" alt="下载 IPA">
+  <a href="https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa">
+    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-HassleKamIOS--1.0.1.ipa-2ea44f?style=for-the-badge" alt="下载 IPA">
   </a>
 </p>
 
 | 项目 | 信息 |
 | :--- | :--- |
-| **版本号** | `8.0 Noel CN (Build 76)` · Tag [`v8.0-noel-cn`](https://github.com/tony-wang1992/HassleKamIOS/releases/tag/v8.0-noel-cn) |
-| **安装包** | `HassleKamIOS-8.0-Noel-CN.ipa`（`20.55 MB` / `21,550,047` bytes） |
+| **版本号** | `v1.0.1 (Build 77)` · Tag [`v1.0.1`](https://github.com/tony-wang1992/HassleKamIOS/releases/tag/v1.0.1) |
+| **安装包** | `HassleKamIOS-1.0.1.ipa`（`20.71 MB` / `21,715,493` bytes） |
 | **Bundle ID** | 主程序 `com.hasslekam.ios` · 小部件 `com.hasslekam.ios.widgets` |
 | **系统要求** | iOS 16.0+（ARM64 iPhone 真机） |
-| **SHA-256** | `0b8c9036bdf08d530a1e35fb52f6548b7646615adc457321440b296738e67b9f` |
+| **SHA-256** | `2b3399656e07a9786f5273f3993efb3075a2ab225bc83941fd8606ed4e437745` |
 | **校验文件** | [`SHA256SUMS.txt`](SHA256SUMS.txt) |
 
-- **下载线路**：[GitHub 原链](https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa) · [镜像加速（gh-proxy.com）](https://gh-proxy.com/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa) · [备用镜像（gh-proxy.org）](https://gh-proxy.org/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v8.0-noel-cn/HassleKamIOS-8.0-Noel-CN.ipa)
+- **下载线路**：[GitHub 原链](https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa) · [镜像加速（gh-proxy.com）](https://gh-proxy.com/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa) · [备用镜像（gh-proxy.org）](https://gh-proxy.org/https://github.com/tony-wang1992/HassleKamIOS/releases/download/v1.0.1/HassleKamIOS-1.0.1.ipa)
 
 ### 安装方式
 
@@ -152,7 +153,7 @@ open HassleKamIOS.xcodeproj
 
 ### 云端自动编译（Windows / 无 Mac）
 
-Fork 本仓库后推送 Swift 或资源改动至 `main` 分支，GitHub Actions（`macos-15`）会自动编译并在 **Actions → Artifacts** 输出 `HassleKamIOS-8.0-Noel-CN.ipa`。更多说明见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+Fork 本仓库后推送 Swift 或资源改动至 `main` 分支，GitHub Actions（`macos-15`）会自动编译并在 **Actions → Artifacts** 输出 `HassleKamIOS-1.0.1.ipa`。更多说明见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const SHA256_VALUE = "0b8c9036bdf08d530a1e35fb52f6548b7646615adc457321440b296738e67b9f";
+  const SHA256_VALUE = "2b3399656e07a9786f5273f3993efb3075a2ab225bc83941fd8606ed4e437745";
 
   /* ---------- Interactive Noel Snowfall Canvas ---------- */
   const canvas = document.getElementById("snow-canvas");
