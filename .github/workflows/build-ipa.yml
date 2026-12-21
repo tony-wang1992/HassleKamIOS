@@ -18,7 +18,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build unsigned Release .app
+      - name: Build unsigned Release .app & Widgets .appex
         run: |
           xcodebuild \
             -project HassleKamIOS.xcodeproj \
@@ -31,15 +31,30 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             clean build
 
+      - name: Verify binaries, WidgetKit extension, and alternate icons
+        run: |
+          APP="build/Build/Products/Release-iphoneos/HassleKamIOS.app"
+          test -f "$APP/HassleKamIOS"
+          test -f "$APP/PlugIns/HassleKamWidgets.appex/HassleKamWidgets"
+          test -f "$APP/Assets.car"
+          echo "=== Main binary arch ==="
+          lipo -info "$APP/HassleKamIOS"
+          echo "=== Widget extension arch ==="
+          lipo -info "$APP/PlugIns/HassleKamWidgets.appex/HassleKamWidgets"
+          echo "=== Bundled sounds ==="
+          ls -la "$APP"/*.wav "$APP/Sounds"/*.wav 2>/dev/null || true
+          echo "=== Alternate Icons in Info.plist ==="
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$APP/Info.plist" | head -n 60
+
       - name: Package unsigned .ipa
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/HassleKamIOS.app Payload/
-          zip -r HassleKamIOS-unsigned.ipa Payload
-          ls -lh HassleKamIOS-unsigned.ipa
+          zip -r HassleKamIOS-8.0-Noel-CN.ipa Payload
+          ls -lh HassleKamIOS-8.0-Noel-CN.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HassleKamIOS-unsigned-ipa
-          path: HassleKamIOS-unsigned.ipa
+          name: HassleKamIOS-8.0-Noel-CN-ipa
+          path: HassleKamIOS-8.0-Noel-CN.ipa
