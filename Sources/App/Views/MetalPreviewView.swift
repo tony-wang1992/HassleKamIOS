@@ -26,23 +26,41 @@ struct MetalPreviewView: UIViewRepresentable {
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
         view.addGestureRecognizer(pinch)
 
-        engine.onPreviewFrame = { [weak coordinator = context.coordinator, weak view] ciImage in
+        let cached = engine.registerPreviewHandler(token: context.coordinator.token) { [weak coordinator = context.coordinator, weak view] ciImage in
             coordinator?.latestImage = ciImage
             DispatchQueue.main.async {
                 view?.draw()
+            }
+        }
+        if let cached = cached {
+            context.coordinator.latestImage = cached
+            DispatchQueue.main.async {
+                view.draw()
             }
         }
 
         return view
     }
 
-    func updateUIView(_ uiView: MTKView, context: Context) {}
+    func updateUIView(_ uiView: MTKView, context: Context) {
+        context.coordinator.onTap = onTapToFocus
+        if context.coordinator.latestImage != nil {
+            DispatchQueue.main.async {
+                uiView.draw()
+            }
+        }
+    }
+
+    static func dismantleUIView(_ uiView: MTKView, coordinator: Coordinator) {
+        coordinator.engine.unregisterPreviewHandler(token: coordinator.token)
+    }
 
     final class Coordinator: NSObject, MTKViewDelegate {
+        let token = UUID()
         let engine: CameraEngine
         let pipeline: ImageProcessingPipeline
         let commandQueue: MTLCommandQueue?
-        let onTap: (CGPoint) -> Void
+        var onTap: (CGPoint) -> Void
         var latestImage: CIImage?
 
         init(engine: CameraEngine, onTap: @escaping (CGPoint) -> Void) {
@@ -67,7 +85,11 @@ struct MetalPreviewView: UIViewRepresentable {
             }
         }
 
-        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+            if latestImage != nil {
+                view.draw()
+            }
+        }
 
         func draw(in view: MTKView) {
             guard let image = latestImage,

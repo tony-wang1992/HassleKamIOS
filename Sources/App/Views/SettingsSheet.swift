@@ -17,11 +17,11 @@ struct SettingsSheet: View {
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.2"
     }
 
     private var buildNumber: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "77"
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "78"
     }
 
     private let iconColumns = [
@@ -94,7 +94,12 @@ struct SettingsSheet: View {
                 }
 
                 // Body & Viewfinder
-                Section("机身与取景") {
+                Section {
+                    Picker("拍摄方向", selection: $engine.orientationMode) {
+                        ForEach(ShootingOrientationMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
                     Picker("X2D II 机身配色", selection: $engine.x2dTheme) {
                         ForEach(X2DBodyTheme.allCases) { theme in
                             Text(theme.rawValue).tag(theme)
@@ -113,6 +118,10 @@ struct SettingsSheet: View {
                     Toggle("60 Hz 电子水平仪", isOn: $engine.showLevel)
                     Toggle("LUNA.4I AI HDR 常驻", isOn: $engine.aiHDREnabled)
                     Toggle("夜景 ART 光轨叠加模式", isOn: $engine.nightArtLightTrails)
+                } header: {
+                    Text("机身与取景")
+                } footer: {
+                    Text("旋转手机或点击取景界面工具栏的横屏图标即可切换横竖屏拍摄（即使系统开启竖排方向锁定也可一键切换）。")
                 }
 
                 // Interaction & Ceremony

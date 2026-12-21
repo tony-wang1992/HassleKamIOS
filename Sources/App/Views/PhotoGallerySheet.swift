@@ -17,6 +17,7 @@ struct PhotoGallerySheet: View {
     @ObservedObject var systemLibrary: SystemPhotoLibraryManager
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var activeTab: GalleryTab
     @State private var isEditing: Bool = false
@@ -29,11 +30,10 @@ struct PhotoGallerySheet: View {
     private let orange = Color(red: 1.0, green: 0.416, blue: 0.0)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
 
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: 3),
-        GridItem(.flexible(), spacing: 3),
-        GridItem(.flexible(), spacing: 3)
-    ]
+    private var gridColumns: [GridItem] {
+        let count = (verticalSizeClass == .compact) ? 5 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: 3), count: count)
+    }
 
     init(engine: CameraEngine, systemLibrary: SystemPhotoLibraryManager) {
         self.engine = engine
@@ -545,6 +545,7 @@ struct SystemPhotoDetailSheet: View {
     let onDeleted: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var fullImage: UIImage? = nil
     @State private var requestID: PHImageRequestID = PHInvalidImageRequestID
     @State private var isDeleting: Bool = false
@@ -561,47 +562,26 @@ struct SystemPhotoDetailSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 12) {
-                ZStack {
-                    Color.black
-                    if let image = fullImage {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
-                            .padding(8)
-                    } else {
-                        ProgressView()
-                            .tint(orange)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if verticalSizeClass == .compact {
+                    HStack(spacing: 14) {
+                        detailMediaArea
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(dateText)
-                            .font(.caption.monospacedDigit())
-                            .foregroundColor(.white.opacity(0.88))
-                        Text("\(item.asset.pixelWidth) × \(item.asset.pixelHeight)")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundColor(gold)
+                        VStack(spacing: 12) {
+                            Spacer()
+                            detailInfoCard
+                            detailShareButton
+                            Spacer()
+                        }
+                        .frame(width: 240)
                     }
-                    Spacer()
-                }
-                .padding(10)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
-
-                if let image = fullImage {
-                    ShareLink(
-                        item: Image(uiImage: image),
-                        preview: SharePreview("Hassle Kam", image: Image(uiImage: image))
-                    ) {
-                        Label("分享照片", systemImage: "square.and.arrow.up")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(orange, in: Capsule())
+                } else {
+                    VStack(spacing: 12) {
+                        detailMediaArea
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        detailInfoCard
+                        detailShareButton
                     }
                 }
             }
@@ -645,5 +625,54 @@ struct SystemPhotoDetailSheet: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+
+    private var detailMediaArea: some View {
+        ZStack {
+            Color.black
+            if let image = fullImage {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(8)
+            } else {
+                ProgressView()
+                    .tint(orange)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var detailInfoCard: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(dateText)
+                    .font(.caption.monospacedDigit())
+                    .foregroundColor(.white.opacity(0.88))
+                Text("\(item.asset.pixelWidth) × \(item.asset.pixelHeight)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(gold)
+            }
+            Spacer()
+        }
+        .padding(10)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    @ViewBuilder
+    private var detailShareButton: some View {
+        if let image = fullImage {
+            ShareLink(
+                item: Image(uiImage: image),
+                preview: SharePreview("Hassle Kam", image: Image(uiImage: image))
+            ) {
+                Label("分享照片", systemImage: "square.and.arrow.up")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(orange, in: Capsule())
+            }
+        }
     }
 }

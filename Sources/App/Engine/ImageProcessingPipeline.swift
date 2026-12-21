@@ -51,11 +51,11 @@ final class ImageProcessingPipeline {
 
     // MARK: - Cropping
 
-    func crop(_ image: CIImage, bodyMode: CameraBodyMode, x2dAspect: X2DAspectRatio) -> CIImage {
+    func crop(_ image: CIImage, bodyMode: CameraBodyMode, x2dAspect: X2DAspectRatio, isLandscape: Bool = false) -> CIImage {
         let extent = image.extent
         guard extent.width > 0, extent.height > 0 else { return image }
 
-        let targetRatio: CGFloat = (bodyMode == .xpan) ? (65.0 / 24.0) : x2dAspect.outputAspectRatio
+        let targetRatio: CGFloat = (bodyMode == .xpan) ? (65.0 / 24.0) : x2dAspect.outputAspectRatio(isLandscape: isLandscape)
         let currentRatio = extent.width / extent.height
 
         var cropRect = extent

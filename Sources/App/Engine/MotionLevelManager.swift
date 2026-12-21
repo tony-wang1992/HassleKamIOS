@@ -1,6 +1,7 @@
 import Foundation
 import CoreMotion
 import Combine
+import UIKit
 
 /// 60Hz smoothed roll, pitch, and yaw sensor manager for the electronic level
 /// and XPAN Panorama guided sweep capture.
@@ -15,6 +16,15 @@ final class MotionLevelManager: ObservableObject {
     private var smoothedPitch: Double = 0.0
     private let alpha: Double = 0.18
     private var referenceYaw: Double?
+    private var interfaceOrientation: UIInterfaceOrientation = .portrait
+    private var needsRollReset: Bool = true
+
+    func updateInterfaceOrientation(_ orientation: UIInterfaceOrientation) {
+        guard orientation != .unknown, orientation != .portraitUpsideDown else { return }
+        guard orientation != interfaceOrientation else { return }
+        interfaceOrientation = orientation
+        needsRollReset = true
+    }
 
     func start() {
         guard motionManager.isDeviceMotionAvailable else { return }
@@ -22,10 +32,32 @@ final class MotionLevelManager: ObservableObject {
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let self, let motion else { return }
             let gravity = motion.gravity
-            let rawRoll = atan2(gravity.x, -gravity.y) * 180.0 / .pi
+            let rawRoll: Double
+            switch self.interfaceOrientation {
+            case .landscapeRight:
+                // Dynamic Island on left, port on right: screen-right = -y, screen-down = x
+                rawRoll = atan2(-gravity.y, gravity.x) * 180.0 / .pi
+            case .landscapeLeft:
+                // Dynamic Island on right, port on left: screen-right = y, screen-down = -x
+                rawRoll = atan2(gravity.y, -gravity.x) * 180.0 / .pi
+            case .portraitUpsideDown:
+                rawRoll = atan2(-gravity.x, gravity.y) * 180.0 / .pi
+            default:
+                rawRoll = atan2(gravity.x, -gravity.y) * 180.0 / .pi
+            }
             let rawPitch = atan2(gravity.z, sqrt(gravity.x * gravity.x + gravity.y * gravity.y)) * 180.0 / .pi
 
-            self.smoothedRoll = self.smoothedRoll * (1.0 - self.alpha) + rawRoll * self.alpha
+            if self.needsRollReset {
+                self.smoothedRoll = rawRoll
+                self.needsRollReset = false
+            } else {
+                let delta = ((rawRoll - self.smoothedRoll + 540.0).truncatingRemainder(dividingBy: 360.0)) - 180.0
+                var updated = self.smoothedRoll + delta * self.alpha
+                if updated > 180.0 { updated -= 360.0 }
+                if updated < -180.0 { updated += 360.0 }
+                self.smoothedRoll = updated
+            }
+
             self.smoothedPitch = self.smoothedPitch * (1.0 - self.alpha) + rawPitch * self.alpha
             self.rollDegrees = self.smoothedRoll
             self.pitchDegrees = self.smoothedPitch

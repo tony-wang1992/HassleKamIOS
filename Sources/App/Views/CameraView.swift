@@ -10,15 +10,24 @@ struct CameraView: View {
     @ObservedObject private var framing: FramingAssistantEngine
 
     @State private var selectedControl: ManualControlType? = nil
+    @State private var landscapeTab: LandscapeControlTab = .mode
     @State private var showLUTImporter: Bool = false
     @State private var showGallerySheet: Bool = false
     @State private var showSettingsSheet: Bool = false
     @State private var focusReticlePoint: CGPoint? = nil
 
+    private enum LandscapeControlTab: String, CaseIterable, Identifiable {
+        case mode = "模式"
+        case preset = "滤镜"
+        case manual = "手动"
+
+        var id: String { rawValue }
+    }
+
     private let hasselbladOrange = Color(red: 1.0, green: 0.416, blue: 0.0)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.55)
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.2"
     }
 
     init(engine: CameraEngine, isOnboardingActive: Bool = false, triggerX2DBoot: @escaping () -> Void) {
@@ -35,55 +44,63 @@ struct CameraView: View {
         return Color(red: 0.04, green: 0.04, blue: 0.042)
     }
 
-    private var viewfinderAspect: CGFloat {
-        engine.bodyMode == .xpan ? (65.0 / 24.0) : engine.x2dAspect.displayAspectRatio
+    private func viewfinderAspect(isLandscape: Bool) -> CGFloat {
+        engine.bodyMode == .xpan ? (65.0 / 24.0) : engine.x2dAspect.displayAspectRatio(isLandscape: isLandscape)
     }
 
     var body: some View {
-        ZStack {
-            bodyBackground
-                .ignoresSafeArea()
-                .animation(.easeInOut(duration: 0.3), value: engine.bodyMode)
-                .animation(.easeInOut(duration: 0.3), value: engine.x2dTheme)
+        GeometryReader { rootGeo in
+            let isLandscape = rootGeo.size.width > rootGeo.size.height
 
-            VStack(spacing: 8) {
-                topBar
-                viewfinderSection
-                modeStrip
-                lensSelectorBar
-                presetStrip
-                manualControlBar
-                if let control = selectedControl {
-                    manualSliderPanel(for: control)
-                }
-                bottomShutterDeck
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            ZStack {
+                bodyBackground
+                    .ignoresSafeArea()
+                    .animation(.easeInOut(duration: 0.3), value: engine.bodyMode)
+                    .animation(.easeInOut(duration: 0.3), value: engine.x2dTheme)
 
-            // Status toast banner
-            if let banner = engine.statusBanner {
-                VStack {
-                    Text(banner)
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay(Capsule().stroke(hasselbladOrange.opacity(0.65), lineWidth: 0.8))
-                        .padding(.top, 52)
-                    Spacer()
+                // Invisible observer for 180-degree landscape flips and programmatic geometry updates
+                OrientationObserverView { orientation in
+                    engine.updateInterfaceOrientation(orientation)
+                    motion.updateInterfaceOrientation(orientation)
+                    focusReticlePoint = nil
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-                .animation(.easeInOut(duration: 0.2), value: engine.statusBanner)
                 .allowsHitTesting(false)
-            }
+                .frame(width: 0, height: 0)
 
-            if engine.permissionDenied {
-                permissionOverlay
+                if isLandscape {
+                    landscapeCameraLayout
+                } else {
+                    portraitCameraLayout
+                }
+
+                // Status toast banner
+                if let banner = engine.statusBanner {
+                    VStack {
+                        Text(banner)
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(Capsule().stroke(hasselbladOrange.opacity(0.65), lineWidth: 0.8))
+                            .padding(.top, isLandscape ? 12 : 52)
+                        Spacer()
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .animation(.easeInOut(duration: 0.2), value: engine.statusBanner)
+                    .allowsHitTesting(false)
+                }
+
+                if engine.permissionDenied {
+                    permissionOverlay
+                }
             }
         }
         .onAppear {
+            OrientationManager.shared.apply(mode: engine.orientationMode)
+            let initialOri = OrientationManager.shared.currentInterfaceOrientation()
+            engine.updateInterfaceOrientation(initialOri)
+            motion.updateInterfaceOrientation(initialOri)
             if !isOnboardingActive {
                 engine.start()
                 motion.start()
@@ -125,10 +142,310 @@ struct CameraView: View {
         }
     }
 
+    // MARK: - Portrait & Landscape Layouts
+
+    private var portraitCameraLayout: some View {
+        VStack(spacing: 8) {
+            topBar
+            viewfinderSection(isLandscape: false)
+            modeStrip
+            lensSelectorBar
+            presetStrip
+            manualControlBar
+            if let control = selectedControl {
+                manualSliderPanel(for: control)
+            }
+            bottomShutterDeck
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private var landscapeCameraLayout: some View {
+        HStack(spacing: 8) {
+            landscapeLeftToolRail
+                .frame(width: 54)
+
+            VStack(spacing: 5) {
+                lensSelectorBar
+                viewfinderSection(isLandscape: true)
+                landscapeBottomControlDock
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            landscapeRightShutterDeck
+                .frame(width: 78)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+
+    private var landscapeLeftToolRail: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 8) {
+                // Quick orientation toggle back to portrait
+                Button {
+                    engine.toggleLandscapeShooting()
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "iphone")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("竖屏")
+                            .font(.system(size: 9, weight: .semibold))
+                    }
+                    .foregroundColor(engine.orientationMode == .landscape ? .black : .white.opacity(0.88))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(engine.orientationMode == .landscape ? hasselbladOrange : Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // Dual-body switch: XPAN <-> X2D II
+                Button {
+                    SoundAndHapticsManager.shared.tick()
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                        engine.bodyMode = (engine.bodyMode == .xpan) ? .x2d : .xpan
+                    }
+                } label: {
+                    VStack(spacing: 2) {
+                        Text(engine.bodyMode == .xpan ? "XPAN" : "X2D")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(.white)
+                        Text(engine.bodyMode == .xpan ? "65:24" : engine.x2dAspect.rawValue)
+                            .font(.system(size: 8.5, weight: .semibold).monospacedDigit())
+                            .foregroundColor(hasselbladOrange)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(Color.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // Aspect switch when in X2D II (4:3 <-> 16:9)
+                if engine.bodyMode == .x2d {
+                    Button {
+                        SoundAndHapticsManager.shared.tick()
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            engine.x2dAspect = (engine.x2dAspect == .ratio4x3) ? .ratio16x9 : .ratio4x3
+                        }
+                    } label: {
+                        Text(engine.x2dAspect == .ratio4x3 ? "切16:9" : "切4:3")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.88))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+
+                // LUNA.4I AI HDR pill
+                Button {
+                    SoundAndHapticsManager.shared.tick()
+                    engine.aiHDREnabled.toggle()
+                    engine.showBanner(engine.aiHDREnabled ? "LUNA.4I AI HDR 已开启" : "LUNA.4I AI HDR 已关闭")
+                } label: {
+                    Text("HDR")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(engine.aiHDREnabled ? .black : .white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(engine.aiHDREnabled ? gold : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // LUNA.FR framing assistant pill
+                Button {
+                    SoundAndHapticsManager.shared.tick()
+                    framing.isEnabled.toggle()
+                    engine.showBanner(framing.isEnabled ? "LUNA.FR 实时构图助手已开启" : "LUNA.FR 已关闭")
+                } label: {
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(framing.isEnabled ? .black : .white.opacity(0.78))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(framing.isEnabled ? hasselbladOrange : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // Optical aperture starburst pill
+                Button {
+                    engine.cycleApertureStop()
+                } label: {
+                    Text(engine.apertureStop == .off ? "f/*" : engine.apertureStop.shortLabel)
+                        .font(.system(size: 9.5, weight: .bold).monospacedDigit())
+                        .foregroundColor(engine.apertureStop == .off ? .white.opacity(0.75) : gold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(engine.apertureStop == .off ? 0.08 : 0.16), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // Flash quick toggle
+                Button {
+                    engine.cycleFlashMode()
+                } label: {
+                    Image(systemName: flashIconName)
+                        .font(.system(size: 14))
+                        .foregroundColor(engine.flashMode == .off ? .gray : gold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // Timer quick toggle
+                Button {
+                    engine.cycleTimer()
+                } label: {
+                    Group {
+                        if engine.selfTimer == .off {
+                            Image(systemName: "timer")
+                                .font(.system(size: 14))
+                                .foregroundColor(.gray)
+                        } else {
+                            Text(engine.selfTimer.label)
+                                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                                .foregroundColor(hasselbladOrange)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                // Watermark frame menu
+                watermarkMenuButton
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+
+                // Settings button
+                Button {
+                    showSettingsSheet = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.85))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private var landscapeBottomControlDock: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach(LandscapeControlTab.allCases) { tab in
+                    let active = landscapeTab == tab
+                    Button {
+                        SoundAndHapticsManager.shared.tick()
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            landscapeTab = tab
+                            if tab != .manual {
+                                selectedControl = nil
+                            }
+                        }
+                    } label: {
+                        Text(tab.rawValue)
+                            .font(.system(size: 10, weight: active ? .bold : .medium))
+                            .foregroundColor(active ? .black : .white.opacity(0.75))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(active ? gold : Color.white.opacity(0.08), in: Capsule())
+                    }
+                }
+            }
+
+            Rectangle()
+                .fill(Color.white.opacity(0.14))
+                .frame(width: 0.8, height: 18)
+
+            Group {
+                switch landscapeTab {
+                case .mode:
+                    modeStrip
+                case .preset:
+                    landscapeCompactPresetStrip
+                case .manual:
+                    manualControlBar
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 3)
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var landscapeCompactPresetStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                Button {
+                    showLUTImporter = true
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "cube.transparent")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(hasselbladOrange)
+                        Text("LUT")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundColor(.gray)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(Color.white.opacity(0.07), in: Capsule())
+                }
+
+                ForEach(engine.allPresets) { preset in
+                    let selected = engine.selectedPreset == preset
+                    Button {
+                        SoundAndHapticsManager.shared.tick()
+                        engine.selectedPreset = preset
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(preset.shortCode)
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundColor(selected ? hasselbladOrange : .white)
+                            Text(preset.title)
+                                .font(.system(size: 9.5))
+                                .foregroundColor(selected ? gold : .gray)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(
+                            Capsule()
+                                .fill(selected ? Color.white.opacity(0.14) : Color.white.opacity(0.06))
+                                .overlay(
+                                    Capsule()
+                                        .stroke(selected ? hasselbladOrange : Color.clear, lineWidth: 1)
+                                )
+                        )
+                    }
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+    }
+
+    private var landscapeRightShutterDeck: some View {
+        VStack {
+            aiColorMenuButton(size: 46)
+                .padding(.top, 4)
+
+            Spacer()
+
+            shutterButton(ringSize: 68, coreSize: 54, panoSquareSize: 30)
+
+            Spacer()
+
+            galleryThumbnailButton(size: 46)
+                .padding(.bottom, 4)
+        }
+    }
+
     // MARK: - Top Bar
 
     private var topBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             // Dual-body switch: XPAN <-> X2D II
             Button {
                 SoundAndHapticsManager.shared.tick()
@@ -136,7 +453,7 @@ struct CameraView: View {
                     engine.bodyMode = (engine.bodyMode == .xpan) ? .x2d : .xpan
                 }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     Text(engine.bodyMode.rawValue)
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(.white)
@@ -144,7 +461,7 @@ struct CameraView: View {
                         .font(.system(size: 10, weight: .semibold).monospacedDigit())
                         .foregroundColor(hasselbladOrange)
                 }
-                .padding(.horizontal, 9)
+                .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .background(Color.white.opacity(0.11), in: Capsule())
             }
@@ -157,10 +474,10 @@ struct CameraView: View {
                         engine.x2dAspect = (engine.x2dAspect == .ratio4x3) ? .ratio16x9 : .ratio4x3
                     }
                 } label: {
-                    Text(engine.x2dAspect == .ratio4x3 ? "切16:9" : "切4:3")
-                        .font(.system(size: 10, weight: .semibold))
+                    Text(engine.x2dAspect == .ratio4x3 ? "16:9" : "4:3")
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
                         .foregroundColor(.white.opacity(0.85))
-                        .padding(.horizontal, 7)
+                        .padding(.horizontal, 6)
                         .padding(.vertical, 6)
                         .background(Color.white.opacity(0.08), in: Capsule())
                 }
@@ -175,7 +492,7 @@ struct CameraView: View {
                 Text("HDR")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundColor(engine.aiHDREnabled ? .black : .white.opacity(0.7))
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 6)
                     .background(engine.aiHDREnabled ? gold : Color.white.opacity(0.08), in: Capsule())
             }
@@ -189,7 +506,7 @@ struct CameraView: View {
                 Image(systemName: "viewfinder")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(framing.isEnabled ? .black : .white.opacity(0.75))
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 5)
                     .background(framing.isEnabled ? hasselbladOrange : Color.white.opacity(0.08), in: Capsule())
             }
@@ -201,12 +518,21 @@ struct CameraView: View {
                 Text(engine.apertureStop == .off ? "f/*" : engine.apertureStop.shortLabel)
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .foregroundColor(engine.apertureStop == .off ? .white.opacity(0.7) : gold)
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 6)
                     .background(Color.white.opacity(engine.apertureStop == .off ? 0.08 : 0.16), in: Capsule())
             }
 
             Spacer(minLength: 2)
+
+            // Quick landscape toggle (works even with iOS Portrait Orientation Lock enabled)
+            Button {
+                engine.toggleLandscapeShooting()
+            } label: {
+                Image(systemName: "iphone.landscape")
+                    .font(.system(size: 13))
+                    .foregroundColor(engine.orientationMode == .landscape ? hasselbladOrange : .white.opacity(0.8))
+            }
 
             // Flash quick toggle
             Button {
@@ -233,30 +559,7 @@ struct CameraView: View {
             }
 
             // Watermark frame menu (10 frames across 4 categories)
-            Menu {
-                Section("经典与专业") {
-                    ForEach(WatermarkStyle.allCases.filter { !$0.isNoel }) { style in
-                        Button {
-                            engine.watermarkStyle = style
-                        } label: {
-                            Label(style.title, systemImage: engine.watermarkStyle == style ? "checkmark" : "photo.artframe")
-                        }
-                    }
-                }
-                Section("圣诞限定 8.0 Noel") {
-                    ForEach(WatermarkStyle.allCases.filter { $0.isNoel }) { style in
-                        Button {
-                            engine.watermarkStyle = style
-                        } label: {
-                            Label(style.title, systemImage: engine.watermarkStyle == style ? "checkmark" : "sparkles")
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: engine.watermarkStyle == .none ? "photo" : "photo.artframe")
-                    .font(.system(size: 14))
-                    .foregroundColor(engine.watermarkStyle == .none ? .gray : (engine.watermarkStyle.isNoel ? gold : hasselbladOrange))
-            }
+            watermarkMenuButton
 
             // Settings button
             Button {
@@ -270,6 +573,33 @@ struct CameraView: View {
         .padding(.horizontal, 2)
     }
 
+    private var watermarkMenuButton: some View {
+        Menu {
+            Section("经典与专业") {
+                ForEach(WatermarkStyle.allCases.filter { !$0.isNoel }) { style in
+                    Button {
+                        engine.watermarkStyle = style
+                    } label: {
+                        Label(style.title, systemImage: engine.watermarkStyle == style ? "checkmark" : "photo.artframe")
+                    }
+                }
+            }
+            Section("圣诞限定 8.0 Noel") {
+                ForEach(WatermarkStyle.allCases.filter { $0.isNoel }) { style in
+                    Button {
+                        engine.watermarkStyle = style
+                    } label: {
+                        Label(style.title, systemImage: engine.watermarkStyle == style ? "checkmark" : "sparkles")
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: engine.watermarkStyle == .none ? "photo" : "photo.artframe")
+                .font(.system(size: 14))
+                .foregroundColor(engine.watermarkStyle == .none ? .gray : (engine.watermarkStyle.isNoel ? gold : hasselbladOrange))
+        }
+    }
+
     private var flashIconName: String {
         switch engine.flashMode {
         case .on: return "bolt.fill"
@@ -280,11 +610,11 @@ struct CameraView: View {
 
     // MARK: - Viewfinder
 
-    private var viewfinderSection: some View {
+    private func viewfinderSection(isLandscape: Bool) -> some View {
         GeometryReader { geo in
             let containerW = geo.size.width
             let containerH = geo.size.height
-            let ratio = viewfinderAspect
+            let ratio = viewfinderAspect(isLandscape: isLandscape)
             let frameW = min(containerW, containerH * ratio)
             let frameH = frameW / ratio
 
@@ -452,6 +782,42 @@ struct CameraView: View {
                     Rectangle()
                         .stroke(engine.bodyMode == .x2d && engine.x2dTheme == .mossGreen ? gold.opacity(0.28) : Color.white.opacity(0.18), lineWidth: 0.9)
                 )
+
+                // Floating translucent sliders in landscape so the viewfinder never jumps in size
+                if isLandscape {
+                    VStack {
+                        Spacer()
+                        if landscapeTab == .manual, let control = selectedControl {
+                            manualSliderPanel(for: control)
+                                .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 10))
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 0.6))
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 8)
+                                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                        } else if landscapeTab == .preset && engine.selectedPreset != .original {
+                            HStack(spacing: 8) {
+                                Text("滤镜强度")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundColor(.white.opacity(0.85))
+                                Slider(value: $engine.presetIntensity, in: 0...1)
+                                    .tint(hasselbladOrange)
+                                Text("\(Int(engine.presetIntensity * 100))%")
+                                    .font(.system(size: 10).monospacedDigit())
+                                    .foregroundColor(gold)
+                                    .frame(width: 34, alignment: .trailing)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(Color.black.opacity(0.72), in: Capsule())
+                            .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
+                            .frame(maxWidth: min(containerW * 0.68, 360))
+                            .padding(.bottom, 8)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                        }
+                    }
+                    .animation(.easeInOut(duration: 0.16), value: landscapeTab)
+                    .animation(.easeInOut(duration: 0.16), value: selectedControl)
+                }
             }
             .frame(width: containerW, height: containerH)
             .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -665,95 +1031,104 @@ struct CameraView: View {
             .background(Color.white.opacity(0.88), in: Capsule())
     }
 
-    // MARK: - Bottom Shutter Deck
+    // MARK: - Bottom Shutter Deck & Reusable Controls
 
     private var bottomShutterDeck: some View {
         HStack {
-            // Last capture thumbnail / photo storage gallery entry
-            Button {
-                showGallerySheet = true
-            } label: {
-                Group {
-                    if let thumb = engine.lastCapturedImage {
-                        Image(uiImage: thumb).resizable().scaledToFill()
-                    } else {
-                        Color.white.opacity(0.08)
-                            .overlay(
-                                Image(systemName: engine.photoStorageLocation == .inApp ? "photo.stack" : "photo.on.rectangle")
-                                    .foregroundColor(.gray)
-                            )
-                    }
-                }
-                .frame(width: 50, height: 50)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.28), lineWidth: 1))
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: engine.photoStorageLocation == .inApp ? "folder.fill" : "photo.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(3)
-                        .background(Color.black.opacity(0.72), in: Circle())
-                        .padding(2)
-                }
-            }
+            galleryThumbnailButton(size: 50)
 
             Spacer()
 
-            // Iconic Hasselblad metallic orange shutter (tap to capture, long-press for X2D II boot animation)
-            ZStack {
-                Circle()
-                    .stroke(engine.isRecordingPano ? gold : Color.white.opacity(0.85), lineWidth: 3)
-                    .frame(width: 72, height: 72)
-                Circle()
-                    .fill(engine.isRecordingPano ? Color.red : hasselbladOrange)
-                    .frame(width: engine.isRecordingPano ? 34 : 58, height: engine.isRecordingPano ? 34 : 58)
-                    .clipShape(RoundedRectangle(cornerRadius: engine.isRecordingPano ? 8 : 30))
-                    .scaleEffect(engine.isCapturing ? 0.88 : 1.0)
-                    .animation(.easeOut(duration: 0.14), value: engine.isCapturing)
-                    .animation(.easeInOut(duration: 0.18), value: engine.isRecordingPano)
-            }
-            .contentShape(Circle())
-            .onTapGesture {
-                engine.triggerShutter()
-            }
-            .onLongPressGesture(minimumDuration: 0.65) {
-                triggerX2DBoot()
-            }
+            shutterButton(ringSize: 72, coreSize: 58, panoSquareSize: 34)
 
             Spacer()
 
-            // AI Color Quick Switcher Menu
-            Menu {
-                ForEach(AIColorStyle.allCases) { style in
-                    Button {
-                        engine.selectedPreset = style.linkedPreset
-                        engine.showBanner("AI 色彩：\(style.title)")
-                    } label: {
-                        Label("\(style.title) · \(style.subtitle)", systemImage: engine.selectedPreset == style.linkedPreset ? "checkmark" : "paintpalette")
-                    }
-                }
-                Divider()
-                Button {
-                    triggerX2DBoot()
-                } label: {
-                    Label("播放 X2D II 开机光影", systemImage: "sparkles")
-                }
-            } label: {
-                VStack(spacing: 1) {
-                    Text("H")
-                        .font(.system(size: 18, weight: .bold, design: .serif))
-                        .foregroundColor(hasselbladOrange)
-                    Text("v\(appVersion)")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundColor(gold)
-                }
-                .frame(width: 50, height: 50)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.14), lineWidth: 0.8))
-            }
+            aiColorMenuButton(size: 50)
         }
         .padding(.top, 2)
         .padding(.bottom, 4)
+    }
+
+    private func galleryThumbnailButton(size: CGFloat) -> some View {
+        Button {
+            showGallerySheet = true
+        } label: {
+            Group {
+                if let thumb = engine.lastCapturedImage {
+                    Image(uiImage: thumb).resizable().scaledToFill()
+                } else {
+                    Color.white.opacity(0.08)
+                        .overlay(
+                            Image(systemName: engine.photoStorageLocation == .inApp ? "photo.stack" : "photo.on.rectangle")
+                                .foregroundColor(.gray)
+                        )
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.28), lineWidth: 1))
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: engine.photoStorageLocation == .inApp ? "folder.fill" : "photo.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundColor(.white)
+                    .padding(3)
+                    .background(Color.black.opacity(0.72), in: Circle())
+                    .padding(2)
+            }
+        }
+    }
+
+    private func shutterButton(ringSize: CGFloat, coreSize: CGFloat, panoSquareSize: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .stroke(engine.isRecordingPano ? gold : Color.white.opacity(0.85), lineWidth: 3)
+                .frame(width: ringSize, height: ringSize)
+            Circle()
+                .fill(engine.isRecordingPano ? Color.red : hasselbladOrange)
+                .frame(width: engine.isRecordingPano ? panoSquareSize : coreSize, height: engine.isRecordingPano ? panoSquareSize : coreSize)
+                .clipShape(RoundedRectangle(cornerRadius: engine.isRecordingPano ? 8 : coreSize / 2))
+                .scaleEffect(engine.isCapturing ? 0.88 : 1.0)
+                .animation(.easeOut(duration: 0.14), value: engine.isCapturing)
+                .animation(.easeInOut(duration: 0.18), value: engine.isRecordingPano)
+        }
+        .contentShape(Circle())
+        .onTapGesture {
+            engine.triggerShutter()
+        }
+        .onLongPressGesture(minimumDuration: 0.65) {
+            triggerX2DBoot()
+        }
+    }
+
+    private func aiColorMenuButton(size: CGFloat) -> some View {
+        Menu {
+            ForEach(AIColorStyle.allCases) { style in
+                Button {
+                    engine.selectedPreset = style.linkedPreset
+                    engine.showBanner("AI 色彩：\(style.title)")
+                } label: {
+                    Label("\(style.title) · \(style.subtitle)", systemImage: engine.selectedPreset == style.linkedPreset ? "checkmark" : "paintpalette")
+                }
+            }
+            Divider()
+            Button {
+                triggerX2DBoot()
+            } label: {
+                Label("播放 X2D II 开机光影", systemImage: "sparkles")
+            }
+        } label: {
+            VStack(spacing: 1) {
+                Text("H")
+                    .font(.system(size: 18, weight: .bold, design: .serif))
+                    .foregroundColor(hasselbladOrange)
+                Text("v\(appVersion)")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundColor(gold)
+            }
+            .frame(width: size, height: size)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.14), lineWidth: 0.8))
+        }
     }
 
     private var permissionOverlay: some View {

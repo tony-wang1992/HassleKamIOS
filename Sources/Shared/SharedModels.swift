@@ -30,16 +30,49 @@ enum X2DAspectRatio: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    /// Portrait display/output ratio (width / height) for 4:3 (3:4 portrait) and cinema 16:9.
-    var displayAspectRatio: CGFloat {
+    /// Display/output ratio (width / height) adapted for portrait vs landscape shooting.
+    func displayAspectRatio(isLandscape: Bool) -> CGFloat {
         switch self {
-        case .ratio4x3: return 3.0 / 4.0
+        case .ratio4x3: return isLandscape ? (4.0 / 3.0) : (3.0 / 4.0)
         case .ratio16x9: return 16.0 / 9.0
         }
     }
 
+    func outputAspectRatio(isLandscape: Bool) -> CGFloat {
+        displayAspectRatio(isLandscape: isLandscape)
+    }
+
+    /// Portrait display/output ratio (width / height) for backward compatibility.
+    var displayAspectRatio: CGFloat {
+        displayAspectRatio(isLandscape: false)
+    }
+
     var outputAspectRatio: CGFloat {
-        displayAspectRatio
+        outputAspectRatio(isLandscape: false)
+    }
+}
+
+enum ShootingOrientationMode: String, CaseIterable, Identifiable, Codable {
+    case auto = "auto"
+    case portrait = "portrait"
+    case landscape = "landscape"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .auto: return "自动跟随"
+        case .portrait: return "锁定竖屏"
+        case .landscape: return "锁定横屏"
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .auto: return "自动"
+        case .portrait: return "竖屏"
+        case .landscape: return "横屏"
+        }
     }
 }
 

@@ -37,6 +37,14 @@ final class CameraEngine: NSObject, ObservableObject {
     @Published var x2dTheme: X2DBodyTheme = .mossGreen {
         didSet { UserDefaults.standard.set(x2dTheme.rawValue, forKey: "hk_x2dTheme") }
     }
+    @Published var orientationMode: ShootingOrientationMode = .auto {
+        didSet {
+            UserDefaults.standard.set(orientationMode.rawValue, forKey: "hk_orientationMode")
+            OrientationManager.shared.apply(mode: orientationMode)
+        }
+    }
+    @Published var interfaceOrientation: UIInterfaceOrientation = .portrait
+    var isLandscape: Bool { interfaceOrientation.isLandscape }
     @Published var shootingMode: ShootingMode = .normal
     @Published var selectedPreset: FilmPreset = .hassleCinema {
         didSet {
@@ -148,6 +156,9 @@ final class CameraEngine: NSObject, ObservableObject {
     let volumeController = VolumeButtonController()
     let systemPhotoLibrary = SystemPhotoLibraryManager()
     var onPreviewFrame: ((CIImage) -> Void)?
+    private let previewStateLock = NSLock()
+    private var previewCallbackToken: UUID?
+    private var latestPreviewFrame: CIImage?
 
     // MARK: - Private AVFoundation properties
 
@@ -159,6 +170,8 @@ final class CameraEngine: NSObject, ObservableObject {
     private var currentInput: AVCaptureDeviceInput?
     private let photoOutput = AVCapturePhotoOutput()
     private let videoOutput = AVCaptureVideoDataOutput()
+    private var currentVideoOrientation: AVCaptureVideoOrientation = .portrait
+    private var isOrientationLockedForRecording: Bool = false
 
     // Photo capture buffers
     private var rawTempData: Data?
@@ -183,6 +196,7 @@ final class CameraEngine: NSObject, ObservableObject {
     private var liveClipURL: URL?
     private var liveClipStartTime: CMTime?
     private var liveClipTargetFinish: CFAbsoluteTime = 0
+    private var liveWriterSize: CGSize = .zero
     private var pendingLiveBaseImage: UIImage?
     private var pendingLiveMeta: CapturedPhotoMeta?
 
@@ -215,6 +229,14 @@ final class CameraEngine: NSObject, ObservableObject {
         if let raw = ud.string(forKey: "hk_bodyMode"), let v = CameraBodyMode(rawValue: raw) { bodyMode = v }
         if let raw = ud.string(forKey: "hk_x2dAspect"), let v = X2DAspectRatio(rawValue: raw) { x2dAspect = v }
         if let raw = ud.string(forKey: "hk_x2dTheme"), let v = X2DBodyTheme(rawValue: raw) { x2dTheme = v }
+        if let raw = ud.string(forKey: "hk_orientationMode"), let v = ShootingOrientationMode(rawValue: raw) {
+            orientationMode = v
+        }
+        OrientationManager.shared.apply(mode: orientationMode)
+        let initialOrientation = OrientationManager.shared.currentInterfaceOrientation()
+        let resolvedOrientation: UIInterfaceOrientation = (initialOrientation == .unknown || initialOrientation == .portraitUpsideDown) ? .portrait : initialOrientation
+        interfaceOrientation = resolvedOrientation
+        currentVideoOrientation = Self.videoOrientation(for: resolvedOrientation)
         if let raw = ud.string(forKey: "hk_watermark"), let v = WatermarkStyle(rawValue: raw) { watermarkStyle = v }
         if let raw = ud.string(forKey: "hk_grid"), let v = GridStyle(rawValue: raw) { gridStyle = v }
         if let raw = ud.string(forKey: "hk_deBlend"), let v = DoubleExposureBlend(rawValue: raw) { doubleExposureBlend = v }
@@ -269,9 +291,109 @@ final class CameraEngine: NSObject, ObservableObject {
         volumeController.stop()
         cancelTimer()
         sessionQueue.async { [weak self] in
-            guard let self, self.session.isRunning else { return }
+            guard let self else { return }
+            self.isOrientationLockedForRecording = false
+            guard self.session.isRunning else { return }
             self.session.stopRunning()
         }
+    }
+
+    // MARK: - Orientation & Preview Callback Lifecycle
+
+    static func videoOrientation(for orientation: UIInterfaceOrientation) -> AVCaptureVideoOrientation {
+        switch orientation {
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        case .portraitUpsideDown: return .portraitUpsideDown
+        default: return .portrait
+        }
+    }
+
+    func updateInterfaceOrientation(_ orientation: UIInterfaceOrientation) {
+        guard orientation != .unknown, orientation != .portraitUpsideDown else { return }
+        if Thread.isMainThread {
+            if interfaceOrientation != orientation {
+                interfaceOrientation = orientation
+            }
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.interfaceOrientation != orientation else { return }
+                self.interfaceOrientation = orientation
+            }
+        }
+
+        let videoOri = Self.videoOrientation(for: orientation)
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            self.currentVideoOrientation = videoOri
+            if !self.isOrientationLockedForRecording {
+                self.applyOrientationToCaptureConnectionsLocked()
+            }
+        }
+    }
+
+    func toggleLandscapeShooting() {
+        SoundAndHapticsManager.shared.tick()
+        if !isLandscape {
+            orientationMode = .landscape
+            showBanner("已切换至横屏拍摄（支持左右翻转）")
+        } else if orientationMode == .landscape {
+            orientationMode = .auto
+            OrientationManager.shared.requestOrientation(.portrait)
+            showBanner("已返回竖屏拍摄（支持自动横屏）")
+        } else {
+            orientationMode = .portrait
+            showBanner("已锁定竖屏拍摄")
+        }
+    }
+
+    private func applyOrientationToCaptureConnectionsLocked(mirrorFront: Bool? = nil) {
+        let shouldMirror = mirrorFront ?? (currentDevice?.position == .front)
+        if let conn = videoOutput.connection(with: .video) {
+            if conn.isVideoOrientationSupported {
+                conn.videoOrientation = currentVideoOrientation
+            }
+            if conn.isVideoMirroringSupported {
+                conn.isVideoMirrored = shouldMirror
+            }
+        }
+        if let conn = photoOutput.connection(with: .video) {
+            if conn.isVideoOrientationSupported {
+                conn.videoOrientation = currentVideoOrientation
+            }
+            if conn.isVideoMirroringSupported {
+                conn.isVideoMirrored = shouldMirror
+            }
+        }
+    }
+
+    private func setRecordingOrientationLock(_ locked: Bool) {
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            self.isOrientationLockedForRecording = locked
+            if !locked {
+                self.applyOrientationToCaptureConnectionsLocked()
+            }
+        }
+    }
+
+    @discardableResult
+    func registerPreviewHandler(token: UUID, handler: @escaping (CIImage) -> Void) -> CIImage? {
+        previewStateLock.lock()
+        previewCallbackToken = token
+        onPreviewFrame = handler
+        let cached = latestPreviewFrame
+        previewStateLock.unlock()
+        return cached
+    }
+
+    func unregisterPreviewHandler(token: UUID) {
+        previewStateLock.lock()
+        if previewCallbackToken == token {
+            previewCallbackToken = nil
+            onPreviewFrame = nil
+        }
+        previewStateLock.unlock()
     }
 
     private func configureAndStartSession() {
@@ -341,9 +463,7 @@ final class CameraEngine: NSObject, ObservableObject {
 
         if session.canAddOutput(videoOutput) {
             session.addOutput(videoOutput)
-            if let connection = videoOutput.connection(with: .video), connection.isVideoOrientationSupported {
-                connection.videoOrientation = .portrait
-            }
+            applyOrientationToCaptureConnectionsLocked(mirrorFront: captureDevice.position == .front)
         }
 
         session.commitConfiguration()
@@ -468,10 +588,7 @@ final class CameraEngine: NSObject, ObservableObject {
                     self.currentInput = newInput
                     self.currentDevice = newDevice
                 }
-                if let conn = self.videoOutput.connection(with: .video), conn.isVideoOrientationSupported {
-                    conn.videoOrientation = .portrait
-                    if conn.isVideoMirroringSupported { conn.isVideoMirrored = (lens.position == .front) }
-                }
+                applyOrientationToCaptureConnectionsLocked(mirrorFront: lens.position == .front)
                 self.session.commitConfiguration()
                 self.syncDeviceCapabilities(newDevice)
             }
@@ -621,15 +738,35 @@ final class CameraEngine: NSObject, ObservableObject {
         isAutoFocus = true
         SoundAndHapticsManager.shared.playFocusLock()
         sessionQueue.async { [weak self] in
-            guard let device = self?.currentDevice else { return }
+            guard let self, let device = self.currentDevice else { return }
+            let isFront = (device.position == .front)
+            let u = isFront ? (1.0 - normalizedPoint.x) : normalizedPoint.x
+            let v = normalizedPoint.y
+            let rawSensorPt: CGPoint
+            switch self.currentVideoOrientation {
+            case .portrait:
+                rawSensorPt = CGPoint(x: v, y: 1.0 - u)
+            case .landscapeRight:
+                rawSensorPt = CGPoint(x: u, y: v)
+            case .landscapeLeft:
+                rawSensorPt = CGPoint(x: 1.0 - u, y: 1.0 - v)
+            case .portraitUpsideDown:
+                rawSensorPt = CGPoint(x: 1.0 - v, y: u)
+            @unknown default:
+                rawSensorPt = CGPoint(x: v, y: 1.0 - u)
+            }
+            let sensorPoint = CGPoint(
+                x: min(max(rawSensorPt.x, 0.0), 1.0),
+                y: min(max(rawSensorPt.y, 0.0), 1.0)
+            )
             do {
                 try device.lockForConfiguration()
                 if device.isFocusPointOfInterestSupported {
-                    device.focusPointOfInterest = normalizedPoint
+                    device.focusPointOfInterest = sensorPoint
                     device.focusMode = .autoFocus
                 }
-                if device.isExposurePointOfInterestSupported, self?.isAutoExposure == true {
-                    device.exposurePointOfInterest = normalizedPoint
+                if device.isExposurePointOfInterestSupported, self.isAutoExposure == true {
+                    device.exposurePointOfInterest = sensorPoint
                     device.exposureMode = .autoExpose
                 }
                 device.unlockForConfiguration()
@@ -805,7 +942,7 @@ final class CameraEngine: NSObject, ObservableObject {
                 settings.flashMode = self.flashMode
             }
             if let conn = self.photoOutput.connection(with: .video), conn.isVideoOrientationSupported {
-                conn.videoOrientation = .portrait
+                conn.videoOrientation = self.currentVideoOrientation
                 if conn.isVideoMirroringSupported { conn.isVideoMirrored = self.isUsingFrontCamera }
             }
             self.photoOutput.capturePhoto(with: settings, delegate: self)
@@ -814,6 +951,7 @@ final class CameraEngine: NSObject, ObservableObject {
 
     private func beginHQMultiFrameCapture() {
         isCapturing = true
+        setRecordingOrientationLock(true)
         hqFramesBuffer.removeAll()
         isCollectingHQ = true
         showBanner("HQ 多帧降噪合成中...")
@@ -823,11 +961,13 @@ final class CameraEngine: NSObject, ObservableObject {
             let frames = self.hqFramesBuffer
             self.hqFramesBuffer.removeAll()
             guard !frames.isEmpty else {
+                self.setRecordingOrientationLock(false)
                 self.isCapturing = false
                 self.showBanner("HQ 合成帧不足，请重试")
                 return
             }
             self.workQueue.async {
+                defer { self.setRecordingOrientationLock(false) }
                 let meta = self.makeMeta()
                 if let blended = self.pipeline.blendMultiFrameHQ(frames) {
                     let hdr = self.pipeline.applyLunaAIHDR(to: blended, enabled: self.aiHDREnabled, isPreview: false)
@@ -844,6 +984,7 @@ final class CameraEngine: NSObject, ObservableObject {
 
     private func beginNightArtCapture() {
         isCapturing = true
+        setRecordingOrientationLock(true)
         nightArtAccum = nil
         nightArtFrameCount = 0
         nightArtProgress = 0.0
@@ -858,12 +999,14 @@ final class CameraEngine: NSObject, ObservableObject {
         nightArtAccum = nil
         nightArtProgress = 0
         guard let finalCI = result else {
+            setRecordingOrientationLock(false)
             isCapturing = false
             return
         }
         let meta = makeMeta()
         workQueue.async { [weak self] in
             guard let self else { return }
+            defer { self.setRecordingOrientationLock(false) }
             let hdr = self.pipeline.applyLunaAIHDR(to: finalCI, enabled: self.aiHDREnabled, isPreview: false)
             let star = self.pipeline.applyApertureStarburst(to: hdr, stop: self.apertureStop, isPreview: false)
             let styled = self.pipeline.applyPreset(self.selectedPreset, intensity: self.presetIntensity, to: star)
@@ -875,6 +1018,7 @@ final class CameraEngine: NSObject, ObservableObject {
     // MARK: - XPAN Panorama Guided Sweep
 
     private func beginXPANPanorama() {
+        setRecordingOrientationLock(true)
         panoFrames.removeAll()
         panoFrameCount = 0
         lastPanoCaptureTime = 0
@@ -890,6 +1034,7 @@ final class CameraEngine: NSObject, ObservableObject {
         panoFrames.removeAll()
         panoFrameCount = 0
         guard !frames.isEmpty else {
+            setRecordingOrientationLock(false)
             showBanner("未采集到全景帧")
             return
         }
@@ -898,6 +1043,7 @@ final class CameraEngine: NSObject, ObservableObject {
         let meta = makeMeta()
         workQueue.async { [weak self] in
             guard let self else { return }
+            defer { self.setRecordingOrientationLock(false) }
             if let stitched = self.pipeline.stitchXPANPanorama(frames: frames) {
                 let updatedMeta = CapturedPhotoMeta(
                     bodyMode: .xpan,
@@ -945,11 +1091,13 @@ final class CameraEngine: NSObject, ObservableObject {
 
     private func beginLiveArtCapture() {
         isCapturing = true
+        setRecordingOrientationLock(true)
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("hasslekam_live_\(Int(Date().timeIntervalSince1970)).mov")
         try? FileManager.default.removeItem(at: tempURL)
         liveClipURL = tempURL
         liveClipStartTime = nil
         liveClipTargetFinish = CFAbsoluteTimeGetCurrent() + 2.8
+        liveWriterSize = .zero
         pendingLiveBaseImage = nil
         pendingLiveMeta = makeMeta()
         isRecordingLiveClip = true
@@ -979,6 +1127,7 @@ final class CameraEngine: NSObject, ObservableObject {
         self.assetWriter = writer
         self.writerInput = input
         self.writerAdaptor = adaptor
+        self.liveWriterSize = CGSize(width: width, height: height)
         return true
     }
 
@@ -989,11 +1138,16 @@ final class CameraEngine: NSObject, ObservableObject {
         if assetWriter == nil, let url = liveClipURL {
             guard setupLiveWriter(width: w, height: h, url: url) else {
                 isRecordingLiveClip = false
+                setRecordingOrientationLock(false)
                 isCapturing = false
                 return
             }
             liveClipStartTime = pts
             assetWriter?.startSession(atSourceTime: pts)
+        }
+
+        if Int(liveWriterSize.width) != w || Int(liveWriterSize.height) != h {
+            return
         }
 
         guard let input = writerInput,
@@ -1020,7 +1174,9 @@ final class CameraEngine: NSObject, ObservableObject {
 
     private func finishLiveArtWriter() {
         isRecordingLiveClip = false
+        liveWriterSize = .zero
         guard let writer = assetWriter, let input = writerInput, let outURL = liveClipURL else {
+            setRecordingOrientationLock(false)
             DispatchQueue.main.async { self.isCapturing = false }
             return
         }
@@ -1033,6 +1189,7 @@ final class CameraEngine: NSObject, ObservableObject {
         input.markAsFinished()
         writer.finishWriting { [weak self] in
             guard let self else { return }
+            self.setRecordingOrientationLock(false)
             if let base = capturedBase {
                 let updatedMeta = CapturedPhotoMeta(
                     bodyMode: meta.bodyMode, x2dAspect: meta.x2dAspect, shootingMode: .liveArt,
@@ -1312,7 +1469,8 @@ extension CameraEngine: AVCaptureVideoDataOutputSampleBufferDelegate {
         }
 
         let rawCI = CIImage(cvPixelBuffer: pixelBuffer)
-        let cropped = pipeline.crop(rawCI, bodyMode: bodyMode, x2dAspect: x2dAspect)
+        let frameIsLandscape = rawCI.extent.width > rawCI.extent.height
+        let cropped = pipeline.crop(rawCI, bodyMode: bodyMode, x2dAspect: x2dAspect, isLandscape: frameIsLandscape)
 
         // Feed LUNA.FR Vision assistant
         if framingAssistant.isEnabled {
@@ -1378,7 +1536,11 @@ extension CameraEngine: AVCaptureVideoDataOutputSampleBufferDelegate {
             processed = pipeline.blendDoubleExposure(base: first, overlay: processed, blend: doubleExposureBlend)
         }
 
-        onPreviewFrame?(processed)
+        previewStateLock.lock()
+        latestPreviewFrame = processed
+        let handler = onPreviewFrame
+        previewStateLock.unlock()
+        handler?(processed)
     }
 }
 
@@ -1422,7 +1584,8 @@ extension CameraEngine: AVCapturePhotoCaptureDelegate {
             guard let self else { return }
             defer { DispatchQueue.main.async { self.isCapturing = false } }
 
-            let cropped = self.pipeline.crop(ciRaw, bodyMode: meta.bodyMode, x2dAspect: meta.x2dAspect)
+            let frameIsLandscape = ciRaw.extent.width > ciRaw.extent.height
+            let cropped = self.pipeline.crop(ciRaw, bodyMode: meta.bodyMode, x2dAspect: meta.x2dAspect, isLandscape: frameIsLandscape)
             let hdr = self.pipeline.applyLunaAIHDR(to: cropped, enabled: meta.isAIHDR, isPreview: false)
             let star = self.pipeline.applyApertureStarburst(to: hdr, stop: self.apertureStop, isPreview: false)
             var styled = self.pipeline.applyPreset(self.selectedPreset, intensity: self.presetIntensity, to: star)

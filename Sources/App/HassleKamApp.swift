@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct HassleKamApp: App {
+    @UIApplicationDelegateAdaptor(HassleKamAppDelegate.self) private var appDelegate
     @StateObject private var engine = CameraEngine()
     @State private var showX2DBoot: Bool = true
     @State private var bootPlaybackID: UUID = UUID()
